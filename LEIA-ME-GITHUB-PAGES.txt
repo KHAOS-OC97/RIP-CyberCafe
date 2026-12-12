@@ -1,0 +1,22 @@
+RIP CYBER CAFE — PUBLICAÇÃO NO GITHUB PAGES
+
+ARQUIVOS
+- index.html: página inicial do site. Deve ficar na raiz da pasta publicada.
+- .nojekyll: evita processamento Jekyll desnecessário em sites estáticos.
+
+PUBLICAÇÃO PARA O ENDEREÇO https://khaos-oc97.github.io/
+1. O repositório do GitHub deve se chamar exatamente: Khaos-oc97.github.io
+2. Envie index.html e .nojekyll diretamente para a raiz do repositório (não dentro de outra pasta).
+3. Abra Settings > Pages.
+4. Em Build and deployment, escolha Source: Deploy from a branch.
+5. Selecione a branch main e a pasta /(root), depois clique Save.
+6. Em Actions, confira se o deploy do GitHub Pages terminou sem erro.
+
+Se o repositório tiver outro nome, ele é um site de projeto e o endereço será:
+https://khaos-oc97.github.io/NOME-DO-REPOSITORIO/
+
+O nome do arquivo precisa ser exatamente index.html (minúsculo). Não use
+Index.html, INDEX.HTML, index.html.txt, nem deixe o arquivo em uma subpasta.
+
+O HTML mantém as configurações de Firebase que já estavam no arquivo enviado.
+A publicação do site não altera as regras nem os dados do banco.
