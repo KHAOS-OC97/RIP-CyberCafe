@@ -771,6 +771,7 @@ main{max-width:1440px;width:100%;padding:20px clamp(14px,2.2vw,30px) 48px}
           <button type="button" data-gta-tab="characters">♙ <span>Personagens</span></button>
           <button type="button" data-gta-tab="regions">⌖ <span>Leonida e locais</span></button>
           <button type="button" data-gta-tab="guides">▤ <span>Wiki e fontes</span></button>
+<button type="button" data-gta-tab="hub">🚗 <span>Radar e Clã</span></button>
         </nav>
         <div class="gta-side-note"><i></i> Conteúdo inicial baseado em fontes públicas e oficiais. A wiki será ampliada.</div>
       </aside>
@@ -857,6 +858,7 @@ main{max-width:1440px;width:100%;padding:20px clamp(14px,2.2vw,30px) 48px}
           </div>
           <div class="gta-notice"><b>Critério editorial da RIP</b><span>Informações oficiais aparecem identificadas como oficiais. Detalhes de comunidade, estratégias e descobertas futuras serão marcados como comunitários e receberão a fonte e a data da última conferência.</span></div>
         </section>
+        <section class="gta-pane" id="gta-pane-hub"></section>
         <div class="gta-no-results" id="gtaNoResults" hidden>Nenhum resultado encontrado nesta seção.</div>
         <footer class="gta-footer">RIP CYBER CAFÉ · GRAND THEFT AUTO VI WIKI · PROJETO COMUNITÁRIO, SEM VÍNCULO COM A ROCKSTAR GAMES.</footer>
       </div>
@@ -1405,7 +1407,7 @@ function bindPresence(){
 
 function normalizeCloudState(){
   st.activeGame=st.activeGame==='gta6'?'gta6':'robrun';
-  st.gtaTab=['overview','characters','regions','guides'].indexOf(st.gtaTab)>=0?st.gtaTab:'overview';
+  st.gtaTab=['overview','characters','regions','guides','hub'].indexOf(st.gtaTab)>=0?st.gtaTab:'overview';
   st.pr=Object.assign({g:4000,p:6000,y:8000,bags:3,fan:25000,pump:70000,uv:250000},st.pr||{});
   st.on=Object.assign({},st.on||{});
   st.b=Object.assign({g:6,p:0,y:0},st.b||{});
@@ -1495,7 +1497,7 @@ function showAdminTab(tab){
   try{save()}catch(e){}
 }
 function showGtaTab(tab){
-  var allowed=['overview','characters','regions','guides'];
+  var allowed=['overview','characters','regions','guides','hub'];
   if(allowed.indexOf(tab)<0)tab='overview';
   st.gtaTab=tab;
   var panel=$('gtaPanel');if(!panel)return;
@@ -1963,6 +1965,91 @@ function clanInit(){
  setInterval(clanUI,15000);if(session&&dbUnsubs.length)clanListen();clanUI();
 }
 setTimeout(clanInit,0);
+
+/* ===== GTA VI: radar, garagem, mapa e clã ===== */
+var GH={sec:'car',items:{},votes:{},score:{},map:'',cat:'',q:'',pin:null,cmp:[],route:[],on:false};
+var GSEC={car:'🚗 Veículos',garage:'🅿️ Minha garagem',rank:'⭐ Ranking e semana',cmp:'⚖️ Comparar',tune:'🎨 Tunagens',map:'🗺️ Mapa e rotas',weapon:'🔫 Armas',secret:'🥚 Segredos',photo:'📸 Fotos',check:'✅ Checklist 100%',mission:'📖 Missões',trophy:'🏆 Troféus',side:'🧩 Secundárias',money:'💵 Dinheiro',calc:'🧮 Quanto falta',collect:'⌚ Coleções',coll:'🥇 Colecionadores',challenge:'🎯 Desafios',help:'🆘 Procuro ajuda',meet:'🚘 Encontros',race:'🏁 Corridas',print:'🖼️ Concurso de prints'};
+var GCAT={car:['Carro','Moto','Barco','Aeronave'],collect:['Relógio','Colecionável','Outro']};
+var GSEED={s1:{n:'Penumbra verde do Brian',r:'Vespucci Island'},s2:{n:'Gauntlet enferrujado do Dom',r:'Grayson'},s3:{n:'Growler rosa da Vanessa',r:'La Perle'},s4:{n:'Youga da Love Fist',r:'VCIA'}};
+function gAll(t){var all=Object.assign({},GH.items);Object.keys(GSEED).forEach(function(k){all[k]=all[k]||Object.assign({t:'car',c:'Carro',d:'Ponto fixo citado em guia; confirme no jogo.'},GSEED[k])});
+ return Object.keys(all).map(function(k){return Object.assign({k:k},all[k])}).filter(function(x){return !t||x.t===t})}
+function gOwn(){return st.gtaOwn=st.gtaOwn||{}}
+function gVotes(k){return Object.keys(GH.votes[k]||{}).length}
+function gUrl(u){return /^https:\/\//.test(u||'')?u:''}
+function gBtn(a,k,t){return'<button type="button" class="b g" data-g="'+a+'" data-k="'+esc(k||'')+'">'+t+'</button> '}
+function gCard(x){
+ var u=gUrl(x.u),img=/\.(png|jpe?g|webp|gif)(\?|$)/i.test(u);
+ return'<div class="card"><b>'+esc(x.n)+'</b> <small>'+esc([x.c,x.r].filter(Boolean).join(' · '))+(x.ok?' · ✔ confirmado pela RIP em '+new Date(x.ok).toLocaleDateString(LOC()):' · a confirmar')+'</small>'
+ +(x.t==='mission'?'<details><summary>Mostrar (spoiler)</summary>'+esc(x.d||'—')+'</details>':x.d?'<p class="note">'+esc(x.d)+'</p>':'')
+ +(x.sp||x.ac||x.hd?'<p class="note">Velocidade '+(+x.sp||0)+' · Aceleração '+(+x.ac||0)+' · Dirigibilidade '+(+x.hd||0)+'</p>':'')
+ +(u?(img?'<img src="'+esc(u)+'" alt="'+esc(x.n)+'" style="max-width:100%;border-radius:10px">':'<a class="lnk" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Abrir link ↗</a>'):'')
+ +'<div>'+gBtn('own',x.k,gOwn()[x.k]?'✔ Marcado':x.t==='car'?'Já peguei':x.t==='help'?'Resolvido':'Marcar feito')+gBtn('vote',x.k,'👍 '+gVotes(x.k))+(x.t==='car'?gBtn('cmp',x.k,'⚖️'):'')+(isStaff()&&!x.ok&&GH.items[x.k]?gBtn('ok',x.k,'Confirmar'):'')+(isStaff()&&GH.items[x.k]?gBtn('del',x.k,'Excluir'):'')+'</div></div>';
+}
+function gForm(t){
+ var i=function(id,ph){return'<input id="'+id+'" placeholder="'+ph+'" maxlength="'+(id==='gfD'?300:200)+'" style="width:100%;box-sizing:border-box;margin:4px 0">'};
+ return'<details class="card"><summary><b>＋ Adicionar</b></summary>'+i('gfN','Nome ou título')+(GCAT[t]?'<select class="sel" id="gfC">'+GCAT[t].map(function(c){return'<option>'+c+'</option>'}).join('')+'</select>':'')+i('gfR','Região / local')+i('gfD',t==='race'?'Tempo e detalhes':t==='meet'?'Dia, hora e detalhes':'Detalhes, como pegar, se dá para guardar')+i('gfU','Link https (foto, print ou clipe)')
+ +(t==='car'?i('gfSp','Velocidade 0-10')+i('gfAc','Aceleração 0-10')+i('gfHd','Dirigibilidade 0-10'):'')+gBtn('add',t,'Salvar')+'</details>';
+}
+function gMap(){
+ var pts=gAll().filter(function(x){return x.x!=null&&(!GH.cat||x.t===GH.cat)});
+ var dot=function(x,y,l,c){return'<i title="'+esc(l)+'" style="position:absolute;left:'+(+x)+'%;top:'+(+y)+'%;width:14px;height:14px;margin:-7px;border-radius:50%;background:'+c+';border:2px solid #fff"></i>'};
+ var bg=gUrl(GH.map);
+ return'<p class="note">Toque no mapa para marcar um ponto e depois use Adicionar.</p><select class="sel" id="gfT">'+['car','weapon','secret','photo'].map(function(t){return'<option value="'+t+'"'+(GH.cat===t?' selected':'')+'>'+GSEC[t]+'</option>'}).join('')+'</select> '+gBtn('filter','',GH.cat?'Ver todos':'Filtrar por este tipo')
+ +'<div id="gMapBox" style="position:relative;margin:8px 0;min-height:240px;border:1px solid #493052;border-radius:12px;background:repeating-linear-gradient(0deg,transparent 0 39px,#2a1d38 39px 40px),repeating-linear-gradient(90deg,#120a18 0 39px,#2a1d38 39px 40px)">'+(bg?'<img src="'+esc(bg)+'" alt="Mapa de Leonida" style="display:block;width:100%">':'')+pts.map(function(x){return dot(x.x,x.y,x.n,'#ff3b7a')}).join('')+(GH.pin?dot(GH.pin.x,GH.pin.y,'novo ponto','#22e07a'):'')+'</div>'
+ +(isStaff()?'<input id="gfMap" placeholder="Link https da imagem do mapa"> '+gBtn('map','','Salvar mapa'):'')
+ +gForm(GH.cat||'car')+'<h4>Rota de coleta</h4>'+pts.map(function(x){return'<label style="display:block"><input type="checkbox" data-route="'+esc(x.k)+'"'+(GH.route.indexOf(x.k)>=0?' checked':'')+'> '+esc(x.n)+'</label>'}).join('')+'<p><b>'+gRoute().map(function(x,i){return(i+1)+'. '+esc(x.n)}).join(' → ')+'</b></p>';
+}
+function gRoute(){var left=gAll().filter(function(x){return GH.route.indexOf(x.k)>=0&&x.x!=null}),out=left.splice(0,1);while(left.length){var a=out[out.length-1];left.sort(function(b,c){return Math.hypot(b.x-a.x,b.y-a.y)-Math.hypot(c.x-a.x,c.y-a.y)});out.push(left.shift())}return out}
+function gBody(){
+ var t=GH.sec,own=gOwn(),L;
+ var list=function(a){return a.filter(function(x){return !GH.q||(x.n+' '+(x.r||'')).toLowerCase().indexOf(GH.q)>=0}).map(gCard).join('')||'<p class="note">Nada ainda. Adicione o primeiro.</p>'};
+ var prog=function(a){var n=a.filter(function(x){return own[x.k]}).length;return n+' de '+a.length+' <progress max="'+(a.length||1)+'" value="'+n+'"></progress>'};
+ if(t==='garage'){L=gAll('car');return GCAT.car.map(function(c){return'<div><b>'+c+'</b>: '+prog(L.filter(function(x){return x.c===c}))+'</div>'}).join('')+list(L.filter(function(x){return own[x.k]}))}
+ if(t==='rank'){L=gAll('car').sort(function(a,b){return gVotes(b.k)-gVotes(a.k)});var w=L[Math.floor(Date.now()/6048e5)%L.length];return'<h4>Carro da semana</h4>'+gCard(w)+'<h4>Mais votados pelo clã</h4>'+L.slice(0,10).map(gCard).join('')}
+ if(t==='cmp'){L=gAll('car').filter(function(x){return GH.cmp.indexOf(x.k)>=0});return L.length?'<div style="overflow-x:auto"><table><tr><th>Veículo</th><th>Vel.</th><th>Acel.</th><th>Dirig.</th></tr>'+L.map(function(x){return'<tr><td>'+esc(x.n)+'</td><td>'+(x.sp||'—')+'</td><td>'+(x.ac||'—')+'</td><td>'+(x.hd||'—')+'</td></tr>'}).join('')+'</table></div>':'<p class="note">Toque em ⚖️ em até 3 veículos.</p>'}
+ if(t==='map')return gMap();
+ if(t==='check'){return['car','weapon','secret','mission','side','trophy','collect'].map(function(k){return'<div><b>'+GSEC[k]+'</b>: '+prog(gAll(k))+'</div>'}).join('')+'<p class="note">Conta apenas o que já foi cadastrado aqui.</p>'}
+ if(t==='calc')return'<input id="gcP" inputmode="numeric" placeholder="Preço"> <input id="gcH" inputmode="numeric" placeholder="Você tem"> <input id="gcR" inputmode="numeric" placeholder="Ganho por hora"><p id="gcOut"></p>';
+ if(t==='coll')return Object.keys(GH.score).map(function(k){return GH.score[k]}).sort(function(a,b){return b.p-a.p}).map(function(x,i){return'<div>'+(i+1)+'. <b>'+esc(x.nick)+'</b> — '+(+x.n||0)+' itens · '+(+x.p||0)+' pontos</div>'}).join('')||'<p class="note">Marque itens para aparecer aqui.</p>';
+ var soon=(t==='meet'||t==='race')?'<p class="note">⏳ Recurso para quando o modo online estiver disponível.</p>':'';
+ if(soon)return soon;
+ var filter=GCAT[t]?'':'';
+ return filter+gForm(t)+list(gAll(t));
+}
+function gRender(){
+ var box=$('gta-pane-hub');if(!box)return;var ae=document.activeElement;if(ae&&box.contains(ae)&&/INPUT|SELECT/.test(ae.tagName)&&ae.type!=='checkbox')return;
+ box.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">'+Object.keys(GSEC).map(function(k){return'<button type="button" class="b '+(k===GH.sec?'':'g')+'" data-g="sec" data-k="'+k+'">'+GSEC[k]+'</button>'}).join('')+'</div><h3>'+GSEC[GH.sec]+'</h3>'+gBody();
+}
+function gScore(){var own=gOwn(),n=0,p=0;gAll().forEach(function(x){if(own[x.k]){n++;p+=x.t==='challenge'?50:10}});clanRef('gta/score/'+uid).set({nick:st.nick,n:n,p:p}).catch(clanFail)}
+function gListen(){if(!fbAuth())return;['items','votes','score','map'].forEach(function(k){clanWatch('gta/'+k,0,function(s){GH[k]=s.val()||(k==='map'?'':{});gRender()})})}
+function gInit(){
+ var box=$('gta-pane-hub');if(!box)return;
+ box.addEventListener('click',function(e){
+  if(e.target.closest('#gMapBox')){var r=$('gMapBox').getBoundingClientRect();GH.pin={x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10};gRender();return}
+  var el=e.target.closest('[data-g]');if(!el)return;var a=el.getAttribute('data-g'),k=el.getAttribute('data-k');el.blur();
+  if(a==='sec'){GH.sec=k;GH.cat='';GH.pin=null}
+  else if(a==='own'){gOwn()[k]=!gOwn()[k];save();if(fbAuth())gScore()}
+  else if(a==='cmp'){var i=GH.cmp.indexOf(k);if(i<0)GH.cmp=GH.cmp.concat(k).slice(-3);else GH.cmp.splice(i,1);toast('Comparação: '+GH.cmp.length+' veículo(s)')}
+  else if(a==='filter')GH.cat=GH.cat?'':$('gfT').value;
+  else if(!fbAuth()){toast('Erro: entre na sua conta');return}
+  else if(a==='vote')clanRef('gta/votes/'+k+'/'+uid).set((GH.votes[k]||{})[uid]?null:true).catch(clanFail);
+  else if(a==='ok'&&isStaff())clanRef('gta/items/'+k+'/ok').set(Date.now()).catch(clanFail);
+  else if(a==='del'&&isStaff()){if(confirm('Excluir este item?'))clanRef('gta/items/'+k).set(null).catch(clanFail)}
+  else if(a==='map'&&isStaff())clanRef('gta/map').set(gUrl($('gfMap').value.trim())).catch(clanFail);
+  else if(a==='add'){var v=function(id){return $(id)?$(id).value.trim():''},t=GH.sec==='map'?$('gfT').value:k;
+   if(!v('gfN')){toast('Erro: informe o nome');return}
+   var o={t:t,n:v('gfN'),c:v('gfC')||(t==='car'?'Carro':''),r:v('gfR'),d:v('gfD'),u:gUrl(v('gfU')),sp:+v('gfSp')||0,ac:+v('gfAc')||0,hd:+v('gfHd')||0,by:uid,ts:Date.now()};
+   if(GH.sec==='map'&&GH.pin){o.x=GH.pin.x;o.y=GH.pin.y;GH.pin=null}
+   clanRef('gta/items/'+clanKey()).set(o).then(function(){toast('Item salvo');gRender()},clanFail)}
+  gRender();
+ });
+ box.addEventListener('change',function(e){var k=e.target.getAttribute('data-route');if(k){var i=GH.route.indexOf(k);if(e.target.checked&&i<0)GH.route.push(k);if(!e.target.checked&&i>=0)GH.route.splice(i,1);gRender()}});
+ box.addEventListener('input',function(e){if(!/^gc[PHR]$/.test(e.target.id))return;var p=parseMoney($('gcP').value)||0,h=parseMoney($('gcH').value)||0,r=parseMoney($('gcR').value)||0,f=Math.max(0,p-h);$('gcOut').textContent=p?'Faltam '+$$(f)+(r&&f?' · cerca de '+(f/r).toFixed(1)+' h':''):''});
+ var search=$('gtaWikiSearch');if(search)search.addEventListener('input',function(){if(st.gtaTab==='hub'){GH.q=search.value.trim().toLowerCase();gRender()}});
+ var oRoom=startRoomListeners;startRoomListeners=function(){oRoom();gListen()};
+ if(session&&dbUnsubs.length)gListen();gRender();
+}
+setTimeout(gInit,0);
 
 function openAdminPanel(){
   if(!isStaff()){toast(en()?'Staff only.':'Apenas staff.');return}
