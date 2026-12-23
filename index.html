@@ -184,7 +184,7 @@ a.lnk{color:var(--ac);font-weight:600;font-size:.88rem;text-decoration:none;bord
 @media (prefers-reduced-motion:reduce){.item,.item .ic>svg,.ic i,.ic i b,.tab,.raidbar,html[data-raid] body{animation:none!important;transition:none!important}}
 
 /* ===== MÓDULO 2 ===== */
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#22e07a;color:#04210f;font-weight:700;border-radius:12px;padding:12px 18px;z-index:99;box-shadow:0 6px 30px rgba(0,0,0,.5);animation:tabIn .3s}.toast[hidden]{display:none}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#22e07a;color:#04210f;font-weight:700;border-radius:12px;padding:12px 18px;z-index:99;box-shadow:0 6px 30px rgba(0,0,0,.5);animation:tabIn .3s}.toast[hidden]{display:none}#adminMembers:empty,#invList:empty,#roomBox:empty{min-height:120px;border-radius:12px;background:linear-gradient(90deg,#16101f 25%,#2a1d38 50%,#16101f 75%);background-size:200% 100%;animation:skel 1.3s linear infinite}@keyframes skel{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){#adminMembers:empty,#invList:empty,#roomBox:empty{animation:none}}
 ol.road{list-style:none;margin:10px 0;padding:0;counter-reset:rd}ol.road li{counter-increment:rd;padding:8px 0;border-top:1px solid var(--line)}ol.road li:first-child{border-top:0}
 ol.road label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:.92rem}ol.road label:before{content:counter(rd);min-width:22px;height:22px;border-radius:50%;background:var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex:none}
 ol.road li.nx label:before{background:var(--ac);color:var(--on)}ol.road li.dn span{text-decoration:line-through;color:var(--mut)}ol.road input{accent-color:var(--ac);margin-top:3px}.nxt{color:var(--ac);font-size:.78rem}
@@ -1096,7 +1096,7 @@ function tick(){var left=(st.end-Date.now())/1000,ck=$('ck');if(!ck)return;
  if(st.preOn&&!st.pre&&left<=60&&st.total>120){st.pre=true;save();tone()}}
 function unlock(){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();var rp=ctx.resume();if(rp&&rp.then)rp.then(function(){loadBuf();resched()})}catch(e){}loadBuf();
  try{snd.volume=0;var q=snd.play();if(q&&q.then)q.then(function(){snd.pause();snd.currentTime=0;snd.volume=st.vol}).catch(function(){snd.volume=st.vol})}catch(e){snd.volume=st.vol}}
-function startT(){var d=secs(st.on);st.total=d;st.end=Date.now()+d*1000;st.alarm=false;st.pre=false}
+function startT(){var d=secs(st.on);st.total=d;st.end=Date.now()+d*1000;st.alarm=false;st.pre=false;st.snz=false}
 $('main').addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(!el)return;
  var a=el.dataset.a,k=el.dataset.k,run=st.end>0;
  if(a==='tg'){var prog=(run&&!st.alarm&&st.total>0)?Math.min(1,Math.max(0,1-(st.end-Date.now())/(st.total*1000))):0;
@@ -1234,17 +1234,21 @@ var invitesCache=[],accountsCache=[];
 
 var FIREBASE_DB_URL='https://rob-run-rip-default-rtdb.firebaseio.com';
 var FIREBASE_CONFIG={
-  apiKey:'',
-  authDomain:'',
+  apiKey:'AIzaSyBldvcV1YPL4y_61aZtrqhr4MPiwTXwzNY',
+  authDomain:'rob-run-rip.firebaseapp.com',
   databaseURL:FIREBASE_DB_URL,
   projectId:'rob-run-rip',
-  storageBucket:'',
-  messagingSenderId:'',
-  appId:''
+  storageBucket:'rob-run-rip.firebasestorage.app',
+  messagingSenderId:'786372351996',
+  appId:'1:786372351996:web:d8088cc8951344f51a8479'
 };
 
 function fbBase(){return FIREBASE_DB_URL.replace(/\/$/,'')}
-function fbFetch(url,options,timeoutMs){
+var authReady=null;
+function fbAuth(){return typeof firebase!=='undefined'&&firebase.apps.length&&firebase.auth?firebase.auth():null}
+function whenAuth(){var a=fbAuth();if(!a)return Promise.resolve(null);if(!authReady)authReady=new Promise(function(ok){var off=a.onAuthStateChanged(function(u){ok(u);setTimeout(function(){off()},0)})});return authReady.then(function(){return a.currentUser})}
+function fbFetch(url,options,timeoutMs){return whenAuth().then(function(u){return u?u.getIdToken():''}).then(function(t){return rawFetch(t?url+'?auth='+t:url,options,timeoutMs)})}
+function rawFetch(url,options,timeoutMs){
   options=options||{};
   if(typeof AbortController==='undefined')return fetch(url,options);
   var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},timeoutMs||15000);
@@ -1615,41 +1619,47 @@ function afterLogin(nick,id){
   });
 }
 
+function authMail(id){return id+'@rip.clan'}
+function authPass(nick,pass){return hashPass(nick,'auth|'+pass)}
+function needAuth(){if(!fbAuth())throw new Error('Não foi possível carregar o login. Verifique a internet e recarregue a página.');return fbAuth()}
+function validId(id){return /^[a-z0-9_\-]{2,24}$/.test(id)}
+function dropUser(err){var u=fbAuth().currentUser;return (u?u.delete():Promise.resolve()).catch(function(){}).then(function(){throw err})}
 function doRegister(nick,pass,inviteCode){
-  var id=nickKey(nick);
-  if(!id||id.length<2)return Promise.reject(en()?'Invalid nick':'Nick inválido');
-  if(String(pass).length<4)return Promise.reject(en()?'Password min. 4 characters':'Senha com mínimo 4 caracteres');
+  var id=nickKey(nick),code=String(inviteCode||'').trim().toUpperCase().replace(/[^A-Z0-9\-]/g,'');
+  if(!validId(id))return Promise.reject(en()?'Invalid nick (no dots)':'Nick inválido (sem pontos)');
+  if(String(pass).length<6)return Promise.reject(en()?'Password min. 6 characters':'Senha com mínimo 6 caracteres');
   if(id===OWNER_NICK)return Promise.reject(en()?'This nick is reserved for the clan owner':'Este nick é reservado ao dono do clã (KHAOS)');
-  var code=String(inviteCode||'').trim().toUpperCase();
   if(!code)return Promise.reject(en()?'Invite code required':'Código de convite obrigatório');
-  var invPath='invites/'+code.replace(/[^A-Z0-9\-]/g,'');
-  return fbGet(invPath).then(function(inv){
-    if(!inv||!inv.code)throw new Error(en()?'Invalid invite code':'Código de convite inválido');
-    if(inv.usedBy)throw new Error(en()?'Invite already used':'Este convite já foi usado');
-    if(inv.revoked)throw new Error(en()?'Invite revoked':'Convite revogado');
-    return fbGet('accounts/'+id).then(function(ex){
-      if(ex&&ex.passHash)throw new Error(en()?'Nick already registered':'Este nick já está registado');
-      return hashPass(nick,pass).then(function(h){
-        var days=+inv.days||0;
-        var expiresAt=days>0?(Date.now()+days*86400000):0;
-        var acc={nick:String(nick).trim().slice(0,20),passHash:h,created:Date.now(),uid:id,invite:code,expiresAt:expiresAt,days:days};
-        return fbPut('accounts/'+id,acc).then(function(){
-          inv.usedBy=id;inv.usedAt=Date.now();inv.usedNick=acc.nick;
-          return fbPut(invPath,inv).then(function(){return afterLogin(acc.nick,id)});
-        });
-      });
-    });
-  });
+  var acc;
+  return authPass(nick,pass).then(function(h){return needAuth().createUserWithEmailAndPassword(authMail(id),h).catch(function(e){
+      if(e.code==='auth/email-already-in-use')throw new Error(en()?'Nick already registered':'Este nick já está registado');throw e})})
+  .then(function(){return fbGet('accounts/'+id).then(function(ex){
+      if(ex)throw new Error(en()?'Nick already registered. Use Sign in.':'Este nick já existe. Use Entrar.');
+      return fbGet('invites/'+code)}).then(function(inv){
+      if(!inv||!inv.code)throw new Error(en()?'Invalid invite code':'Código de convite inválido');
+      if(inv.usedBy)throw new Error(en()?'Invite already used':'Este convite já foi usado');
+      if(inv.revoked)throw new Error(en()?'Invite revoked':'Convite revogado');
+      var days=+inv.days||0;
+      acc={nick:String(nick).trim().slice(0,20),created:Date.now(),uid:id,invite:code,expiresAt:days>0?Date.now()+days*86400000:0,days:days};
+      inv.usedBy=id;inv.usedAt=Date.now();inv.usedNick=acc.nick;
+      return fbPut('invites/'+code,inv).then(function(){return fbPut('accounts/'+id,acc)});
+    }).catch(dropUser)}).then(function(){return afterLogin(acc.nick,id)});
 }
 function doLogin(nick,pass){
   var id=nickKey(nick);
-  if(!id)return Promise.reject(en()?'Invalid nick':'Nick inválido');
-  return fbGet('accounts/'+id).then(function(ex){
-    if(!ex||!ex.passHash)throw new Error(en()?'Account not found':'Conta não encontrada');
-    return hashPass(nick,pass).then(function(h){
-      if(h!==ex.passHash)throw new Error(en()?'Wrong password':'Senha incorreta');
+  if(!validId(id))return Promise.reject(en()?'Invalid nick':'Nick inválido');
+  var wrong=function(){return new Error(en()?'Wrong nick or password':'Nick ou senha incorretos')},created=false;
+  return authPass(nick,pass).then(function(h){var a=needAuth();
+    return a.signInWithEmailAndPassword(authMail(id),h).catch(function(){
+      return a.createUserWithEmailAndPassword(authMail(id),h).then(function(){created=true},function(e){throw e.code==='auth/email-already-in-use'?wrong():e})})})
+  .then(function(){return fbGet('accounts/'+id)}).then(function(ex){
+    if(!ex){if(created)return dropUser(wrong());throw wrong()}
+    return (ex.passHash?hashPass(nick,pass):Promise.resolve(null)).then(function(old){
+      if(created&&old!==ex.passHash||created&&!ex.passHash)return dropUser(wrong());
       if(!accessOk(ex))throw new Error(en()?'Access expired. Ask KHAOS for a new invite.':'Acesso expirado. Pede um novo convite ao KHAOS.');
-      return afterLogin(ex.nick||String(nick).trim().slice(0,20),ex.uid||id);
+      var done=function(){return afterLogin(ex.nick||String(nick).trim().slice(0,20),ex.uid||id)};
+      if(!ex.passHash)return done();
+      delete ex.passHash;return fbPut('accounts/'+id,ex).then(done);
     });
   });
 }
@@ -1659,6 +1669,7 @@ function doLogout(){
   }
   clearTimeout(pubT);clearTimeout(cloudSaveT);pubT=null;cloudSaveT=null;lastPub='';
   stopDbListeners();
+  var au=fbAuth();if(au)setTimeout(function(){au.signOut().catch(function(){})},800);
   session=null;saveSession(null);uid=null;myRole='member';rooms=[];walls=[];goals=[];evDocs=[];pollDocs=[];loanDocs=[];roomState='off';
   gameHubOpen=false;
   showAuthUI();renderPresence();roomUI();rankUI();salaExtra();
@@ -1698,6 +1709,7 @@ function initDb(){try{
     showAuthUI();
     showGameHub();
     // validate account still exists, then pull save
+    whenAuth().then(function(u){if(!session)return;if(fbAuth()&&(!u||u.email!==authMail(session.uid))){doLogout();return}
     fbGet('accounts/'+session.uid).then(function(acc){
       if(!acc){doLogout();return}
       if(!accessOk(acc)){doLogout();return}
@@ -1711,6 +1723,7 @@ function initDb(){try{
     }).catch(function(){
       // network fail: still allow offline local use
       roomState='err';showAuthUI();roomUI();showGameHub();
+    });
     });
   }else{
     session=null;uid=null;gameHubOpen=false;
@@ -1730,6 +1743,159 @@ function fmtExp(acc){
   var d=Math.ceil(left/86400000);
   return (en()?'Until ':'Até ')+new Date(exp).toLocaleDateString(LOC())+' ('+d+'d)';
 }
+/* ===== extras da estufa ===== */
+function xInit(){
+ var pane=$('tab-estufa');if(!pane||$('xBox'))return;
+ var box=document.createElement('div');box.id='xBox';
+ var card=function(t,c){return'<section class="card"><h2>'+t+'</h2>'+c+'</section>'},btn=function(a,t){return'<button type="button" class="b g" data-x="'+a+'">'+t+'</button> '};
+ box.innerHTML=card('⚡ Presets e alarme',btn('p0','Iniciante')+btn('p1','Mid')+btn('p2','Full UV')+btn('night','🌙 Farm noturno')+'<div id="xSnz" style="margin-top:10px"></div>')
+ +card('📈 Retorno em dias','<label>Horas de farm por dia <input type="number" id="xHrs" min="1" max="24" style="width:80px"></label><div id="xRoi" class="note"></div>')
+ +card('⚖️ Comparar builds',btn('keep','Guardar build atual como A')+'<div id="xCmp" class="note"></div>')
+ +card('📊 Lucro nos últimos 7 dias','<div id="xHist"></div>')
+ +card('✅ Checklist pré-raid','<div id="xChk"></div><input id="xNew" maxlength="60" placeholder="Novo item"> '+btn('add','Adicionar'))
+ +card('🔁 Exportar / importar setup','<textarea id="xJson" rows="4" style="width:100%" placeholder="Cole aqui o setup recebido"></textarea>'+btn('exp','Exportar e copiar')+btn('imp','Importar'));
+ pane.appendChild(box);
+ box.addEventListener('click',xClick);
+ box.addEventListener('change',function(e){
+  if(e.target.id==='xHrs'){st.hrs=Math.min(24,Math.max(1,+e.target.value||4));save();xUI()}
+  var i=e.target.getAttribute('data-c');if(i!==null){xList()[+i].d=e.target.checked;save();xUI()}});
+ var old=render;render=function(){old();xUI()};xUI();
+}
+function xList(){if(!Array.isArray(st.chk))st.chk=['Fusível','Sistema de segurança','Estoque guardado','Rota de saída'].map(function(t){return{t:t,d:false}});return st.chk}
+function xBuild(){return{nt:st.nt,b:Object.assign({},st.b),on:Object.assign({},st.on)}}
+function xCalc(o){var v=(o.b.g*st.pr.g+o.b.p*st.pr.p+o.b.y*st.pr.y)*st.pr.bags,d=secs(o.on),cost=0;ITEMS.forEach(function(i){if(o.on[i.id])cost+=st.pr[i.id]*o.nt});return{v:v,d:d,h:v*3600/d,cost:cost}}
+function xUI(){
+ if(!$('xBox'))return;
+ $('xSnz').innerHTML=(st.alarm||st.snz)?'Adiar alarme: '+[2,5,10].map(function(m){return'<button type="button" class="b g" data-x="s'+m+'">'+m+' min</button> '}).join('')+(st.snz&&!st.alarm?'<button type="button" class="b" data-a="dn">🌿 Colhi agora</button>':''):'<span class="note">As opções de adiar aparecem quando o alarme tocar.</span>';
+ var h=st.hrs||4;if(document.activeElement!==$('xHrs'))$('xHrs').value=h;
+ $('xRoi').innerHTML=ITEMS.map(function(it){var a=xBuild(),b=xBuild();a.on[it.id]=false;b.on[it.id]=true;var g=(xCalc(b).h-xCalc(a).h)*h,c=st.pr[it.id]*st.nt;return'<div><b>'+it.name+'</b>: '+$$(c)+(g>0?' · se paga em '+(c/g).toFixed(1)+' dia(s)':' · coloque arbustos para calcular')+'</div>'}).join('');
+ if(st.cmp){var A=xCalc(st.cmp),B=xCalc(xBuild()),row=function(n,o){return'<tr><td>'+n+'</td><td>'+$$(o.v)+'</td><td>'+sh(o.d)+'</td><td>'+$$(o.h)+'</td><td>'+$$(o.cost)+'</td></tr>'};
+  $('xCmp').innerHTML='<div style="overflow-x:auto"><table><tr><th>Build</th><th>Colheita</th><th>Tempo</th><th>Por hora</th><th>Equipamentos</th></tr>'+row('A',A)+row('Atual',B)+'</table></div>Diferença por hora: <b>'+$$(B.h-A.h)+'</b>'}
+ var days=[],max=1,tot=0,i;for(i=6;i>=0;i--){var dt=new Date();dt.setDate(dt.getDate()-i);var k=dayKey(dt),v=+((st.gain||{})[k]||{}).h||0;days.push([dt.toLocaleDateString(LOC(),{weekday:'short'}),v]);max=Math.max(max,v);tot+=v}
+ $('xHist').innerHTML=days.map(function(d){return'<div style="display:flex;gap:8px;align-items:center"><span style="width:40px">'+d[0]+'</span><span style="flex:1"><i style="display:block;height:10px;border-radius:5px;background:var(--ac);width:'+(d[1]/max*100)+'%"></i></span><span>'+$$(d[1])+'</span></div>'}).join('')+'<p class="note">Total: '+$$(tot)+'</p>';
+ var L=xList(),n=L.filter(function(x){return x.d}).length;
+ $('xChk').innerHTML='<p><b>'+(L.length?Math.round(n/L.length*100):0)+'% pronto</b></p>'+L.map(function(x,j){return'<div><label><input type="checkbox" data-c="'+j+'"'+(x.d?' checked':'')+'> '+esc(x.t)+'</label> <button type="button" data-x="del" data-j="'+j+'" aria-label="Remover">✕</button></div>'}).join('');
+}
+function xApply(o){
+ var num=function(v,a,b){return Math.min(b,Math.max(a,Math.floor(+v)||0))};
+ st.nt=num(o.nt,1,MAXT);['g','p','y'].forEach(function(k){st.b[k]=num((o.b||{})[k],0,MAXT*PER)});
+ ITEMS.forEach(function(i){st.on[i.id]=!!(o.on||{})[i.id]});fit();
+ if(st.end>0&&!st.alarm){var left=Math.max(0,1-(Date.now()-(st.end-st.total*1000))/(st.total*1000));st.total=secs(st.on);st.end=Date.now()+left*st.total*1000}
+ save();render();resched();
+}
+function xClick(e){
+ var el=e.target.closest('[data-x]');if(!el)return;var a=el.getAttribute('data-x');
+ var all={};ITEMS.forEach(function(i){all[i.id]=true});
+ var P={p0:{nt:1,b:{g:6},on:{}},p1:{nt:6,b:{g:24,p:12},on:{fan:true,pump:true}},p2:{nt:MAXT,b:{y:MAXT*PER},on:all}};
+ if(P[a]){var prev=xBuild();xApply(P[a]);toast('Preset aplicado',function(){xApply(prev)});return}
+ if(/^s\d+$/.test(a)){var sec=+a.slice(1)*60;st.alarm=false;st.snz=true;st.pre=true;st.total=sec;st.end=Date.now()+sec*1000;save();chkLoop();render();resched();return}
+ if(a==='keep')st.cmp=xBuild();
+ if(a==='add'){var t=$('xNew').value.trim();if(!t)return;xList().push({t:t,d:false});$('xNew').value=''}
+ if(a==='del'){var j=+el.getAttribute('data-j'),it=xList().splice(j,1)[0];toast('Item removido',function(){xList().splice(j,0,it);save();xUI()})}
+ if(a==='exp'){$('xJson').value=JSON.stringify(xBuild());$('xJson').select();try{navigator.clipboard.writeText($('xJson').value).catch(function(){})}catch(x){}toast('✔ Setup exportado');return}
+ if(a==='imp'){try{var o=JSON.parse($('xJson').value);if(!o||!o.b||!o.nt)throw 0;var prev=xBuild();xApply(o);toast('✔ Setup importado',function(){xApply(prev)})}catch(x){toast('Setup inválido')}return}
+ if(a==='night'){xNight();return}
+ save();xUI();
+}
+function xNight(){
+ unlock();window.ripNight=true;resched();
+ var o=document.createElement('button');o.type='button';o.style.cssText='position:fixed;inset:0;z-index:200;border:0;background:#000;color:#9be7b4;font:700 16vw/1.3 monospace';
+ var up=function(){o.innerHTML=$('ck').textContent+'<br><small style="font:14px sans-serif">'+(st.alarm?'Pronto pra colher!':'Modo silencioso')+' · toque para sair</small>'};
+ up();var t=setInterval(up,500);o.onclick=function(){clearInterval(t);o.remove();window.ripNight=false;resched()};document.body.appendChild(o);o.focus();
+}
+setTimeout(xInit,0);
+
+/* ===== navegação: busca, favoritos, voltar, novidades ===== */
+var navHist=[],navBack=false;
+function navName(t){var b=document.querySelector('.tabs [data-tab="'+t+'"]');return b?b.textContent.trim():t}
+function navGo(g,t){if(st.activeGame!==g||gameHubOpen)selectGame(g);if(t){if(g==='robrun')showTab(t);else if(g==='gta6')showGtaTab(t);else showAdminTab(t)}}
+function navFavs(){if(!Array.isArray(st.fav))st.fav=[];return st.fav}
+function navUI(){
+ var n=$('navBar');if(!n)return;n.hidden=$('gameWorkspace').hidden;
+ var rob=st.activeGame==='robrun';
+ $('navFav').innerHTML=navFavs().map(function(t){return'<button type="button" class="b g" data-go="'+esc(t)+'">⭐ '+esc(navName(t))+'</button>'}).join('');
+ $('navPin').hidden=!rob;$('navPin').textContent=navFavs().indexOf(st.tab||'estufa')<0?'☆ Fixar aba':'★ Desafixar';
+ $('navPrev').hidden=!rob||!navHist.length;
+}
+function navSearch(q){
+ var out=$('navOut');out.innerHTML='';q=q.trim().toLocaleLowerCase('pt-BR');if(q.length<2)return;
+ var found=[],add=function(label,g,t,el){if(found.length<8&&label.toLocaleLowerCase('pt-BR').indexOf(q)>=0)found.push({l:label.slice(0,70),g:g,t:t,el:el})};
+ TABS.forEach(function(t){add(navName(t),'robrun',t);var p=$('tab-'+t);if(p)p.querySelectorAll('h2,h3,h4,.grp').forEach(function(h){add(navName(t)+' › '+h.textContent.trim(),'robrun',t,h)})});
+ $('gtaPanel').querySelectorAll('.gta-pane').forEach(function(p){p.querySelectorAll('h3,h4,b').forEach(function(h){add('GTA VI › '+h.textContent.trim(),'gta6',p.id.slice(9),h)})});
+ if(isStaff()){[['invites','Convites'],['members','Membros'],['tools','Ferramentas']].forEach(function(a){add('Admin › '+a[1],'admin',a[0])});
+  $('adminMembers').querySelectorAll('.inv-row').forEach(function(r){add('Membro › '+r.textContent.trim(),'admin','members',r)})}
+ found.forEach(function(f){var b=document.createElement('button');b.type='button';b.className='b g';b.textContent=f.l;b.style.cssText='display:block;width:100%;text-align:left;margin-top:4px';
+  b.onclick=function(){out.innerHTML='';$('navQ').value='';navGo(f.g,f.t);if(f.el)setTimeout(function(){f.el.scrollIntoView({block:'center'})},50)};out.appendChild(b)});
+ if(!found.length)out.textContent='Nada encontrado.';
+}
+function navNews(){
+ if(!session||$('newsBox'))return;var k='rip_seen_'+uid;try{if(localStorage.getItem(k)===VERSION)return}catch(e){return}
+ var o=document.createElement('div');o.id='newsBox';o.className='tour';o.style.zIndex=110;
+ o.innerHTML='<div class="auth-card" role="dialog" aria-modal="true" aria-label="O que há de novo"><h2>O que há de novo · v'+VERSION+'</h2><ul>'+LOG[0][en()?'en':'pt'].map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</ul><button type="button" class="b">Entendi</button></div>';
+ o.querySelector('button').onclick=function(){try{localStorage.setItem(k,VERSION)}catch(e){}o.remove()};document.body.appendChild(o);
+}
+function navInit(){
+ var n=document.createElement('div');n.id='navBar';n.style.marginBottom='12px';
+ n.innerHTML='<input id="navQ" type="search" placeholder="🔎 Buscar aba, secção, wiki ou membro" aria-label="Busca global" style="width:100%;box-sizing:border-box;background:#0b0811;color:var(--tx);border:1px solid #493052;border-radius:10px;padding:11px;font:inherit"><div id="navOut"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="b g" id="navPrev">← Voltar</button><button type="button" class="b g" id="navPin"></button><span id="navFav" style="display:contents"></span></div>';
+ $('gameWorkspace').parentNode.insertBefore(n,$('gameWorkspace'));
+ $('navQ').addEventListener('input',function(){navSearch(this.value)});
+ n.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b){navGo('robrun',b.getAttribute('data-go'));return}
+  if(e.target.id==='navPin'){var t=st.tab||'estufa',i=navFavs().indexOf(t);if(i<0)st.fav.push(t);else st.fav.splice(i,1);save();navUI()}
+  if(e.target.id==='navPrev'&&navHist.length){navBack=true;showTab(navHist.pop());navBack=false;navUI()}});
+ var oTab=showTab;showTab=function(t){var from=st.tab||'estufa';oTab(t);if(!navBack&&from!==st.tab)navHist.push(from);if(navHist.length>20)navHist.shift();navUI()};
+ var oGame=updateGameUI;updateGameUI=function(){oGame();navUI();if(session&&!$('gameHub').hidden||session&&!$('gameWorkspace').hidden)navNews()};
+ updateGameUI();
+}
+setTimeout(navInit,0);
+
+/* ===== agenda, loot, contas expirando, GTA lidos e apresentações ===== */
+function moreCard(parent,id,html){if(!parent||$(id))return;var c=document.createElement('section');c.className='card';c.id=id;c.innerHTML=html;parent.appendChild(c)}
+function moreAgenda(){
+ var box=$('agBox');if(!box)return;var L=[],now=Date.now();
+ Object.keys(st.servers||{}).forEach(function(k){[['raidAt','🚨 Raid'],['wipeAt','🧹 Wipe']].forEach(function(f){var t=raidMs(st.servers[k][f[0]]);if(t&&t>now)L.push({t:t,n:f[1]+' · '+k})})});
+ L.sort(function(a,b){return a.t-b.t});var day='';
+ box.innerHTML=L.map(function(x){var d=new Date(x.t).toLocaleDateString(LOC(),{weekday:'long',day:'2-digit',month:'2-digit'}),h=d!==day?'<h3>'+d+'</h3>':'';day=d;return h+'<div>'+new Date(x.t).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})+' — '+esc(x.n)+'</div>'}).join('')||'<p class="note">Nenhum raid ou wipe futuro salvo. Preencha os horários do servidor nesta aba.</p>';
+}
+function moreLoot(){
+ var total=parseMoney($('ltTotal').value)||0,g=[['Dono','ltO'],['Admin','ltA'],['Membro','ltM']].map(function(x){return{n:x[0],q:Math.max(0,+$(x[1]+'q').value||0),w:Math.max(0,+$(x[1]+'w').value||0)}});
+ var sum=g.reduce(function(a,x){return a+x.q*x.w},0);
+ $('ltOut').innerHTML=total&&sum?g.filter(function(x){return x.q}).map(function(x){return'<div>'+x.n+': <b>'+$$(Math.floor(total*x.w/sum))+'</b> cada ('+(x.w/sum*100).toFixed(1)+'%)</div>'}).join(''):'<span class="note">Informe o valor do loot (ex.: 500000).</span>';
+}
+function moreExpiring(){
+ var box=$('expBox');if(!box)return;var now=Date.now();
+ var L=accountsCache.filter(function(a){return !a.revoked&&+a.expiresAt>now&&+a.expiresAt-now<=7*864e5}).sort(function(a,b){return a.expiresAt-b.expiresAt});
+ box.innerHTML=L.map(function(a){return'<div><b>'+esc(a.nick||'—')+'</b> — '+esc(fmtExp(a))+'</div>'}).join('')||'<p class="note">Nenhuma conta expira nos próximos 7 dias.</p>';
+}
+function moreGta(){
+ $('gtaPanel').querySelectorAll('article.gta-searchable').forEach(function(a){
+  var k=a.getAttribute('data-gta-search'),row=a.querySelector('.gtaMarks');
+  if(!row){row=document.createElement('div');row.className='gtaMarks';row.style.cssText='display:flex;gap:6px;padding:8px';a.appendChild(row);
+   row.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var m=st.gtaMarks[k]=st.gtaMarks[k]||{};m[b.value]=!m[b.value];save();moreGta()})}
+  var m=(st.gtaMarks=st.gtaMarks||{})[k]||{};
+  row.innerHTML='<button type="button" class="b g" value="f">'+(m.f?'★ Favorito':'☆ Favoritar')+'</button><button type="button" class="b g" value="r">'+(m.r?'✔ Lido':'Marcar como lido')+'</button>';
+  a.style.order=m.f?'-1':'';
+ });
+}
+function moreIntro(){
+ var g=st.activeGame,txt={admin:'Use o menu para gerar convites, ver membros e acompanhar as contas que estão para expirar.',gta6:'Navegue pelo menu, pesquise na wiki e marque artigos como favoritos ou lidos.'}[g];
+ if(!txt||gameHubOpen||!session||$('gameWorkspace').hidden||$('newsBox')||$('introBox'))return;
+ var key='rip_intro_'+g+'_'+uid;try{if(localStorage.getItem(key))return}catch(e){return}
+ var o=document.createElement('div');o.id='introBox';o.className='tour';o.style.zIndex=105;
+ o.innerHTML='<div class="auth-card" role="dialog" aria-modal="true"><h2>'+GAME_NAMES[g]+'</h2><p>'+txt+'</p><button type="button" class="b">Entendi</button></div>';
+ o.querySelector('button').onclick=function(){try{localStorage.setItem(key,'1')}catch(e){}o.remove()};document.body.appendChild(o);
+}
+function moreInit(){
+ moreCard($('tab-raid'),'agCard','<h2>📅 Agenda de raids e wipes</h2><div id="agBox"></div>');
+ var f=function(id,n,q,w){return'<div>'+n+': <label>pessoas <input type="number" min="0" id="'+id+'q" value="'+q+'" style="width:70px"></label> <label>peso <input type="number" min="0" id="'+id+'w" value="'+w+'" style="width:70px"></label></div>'};
+ moreCard($('tab-sala'),'ltCard','<h2>💰 Divisão de loot por cargo</h2><label>Valor total <input id="ltTotal" inputmode="numeric"></label>'+f('ltO','Dono',1,3)+f('ltA','Admin',1,2)+f('ltM','Membro',3,1)+'<div id="ltOut" style="margin-top:8px"></div>');
+ moreCard($('admin-pane-overview'),'expCard','<h2>⏳ Expiram em 7 dias</h2><div id="expBox"></div>');
+ if($('ltCard'))$('ltCard').addEventListener('input',moreLoot);moreLoot();moreAgenda();moreExpiring();moreGta();
+ var oTab=showTab;showTab=function(t){oTab(t);if(t==='raid')moreAgenda()};
+ var oGame=updateGameUI;updateGameUI=function(){oGame();if(st.activeGame==='gta6')moreGta();moreIntro()};
+ moreAgenda();updateGameUI();
+}
+setTimeout(moreInit,0);
+
 function openAdminPanel(){
   if(!isStaff()){toast(en()?'Staff only.':'Apenas staff.');return}
   selectGame('admin');
@@ -1761,6 +1927,7 @@ function adminUI(){
     // stats
     var activeInv=invitesCache.filter(function(i){return !i.usedBy&&!i.revoked}).length;
     var staffN=0,revN=0;
+    setTimeout(moreExpiring,0);
     accountsCache.forEach(function(a){
       var r=accountRole(a);
       if(r==='owner'||r==='admin'||r==='moderator')staffN++;
@@ -1963,7 +2130,7 @@ setInterval(roomTick,1000);
 st.dnd=Object.assign({on:false,from:'22:00',to:'08:00',now:false},st.dnd||{});st.road=st.road||{};st.ach=st.ach||{};st.days=st.days||{};
 var dndBypass=false;
 function toMin(v){var m=/^(\d{2}):(\d{2})$/.exec(v||'');return m?(+m[1])*60+(+m[2]):null}
-function dndAt(ts){if(dndBypass)return false;if(st.dnd.now)return true;if(!st.dnd.on)return false;var a=toMin(st.dnd.from),b=toMin(st.dnd.to);if(a==null||b==null||a===b)return false;var d=new Date(ts),m=d.getHours()*60+d.getMinutes();return a<b?(m>=a&&m<b):(m>=a||m<b)}
+function dndAt(ts){if(dndBypass)return false;if(window.ripNight)return true;if(st.dnd.now)return true;if(!st.dnd.on)return false;var a=toMin(st.dnd.from),b=toMin(st.dnd.to);if(a==null||b==null||a===b)return false;var d=new Date(ts),m=d.getHours()*60+d.getMinutes();return a<b?(m>=a&&m<b):(m>=a||m<b)}
 function dndNow(){return dndAt(Date.now())}
 function dndUI(){var q=dndNow(),b=$('dndBadge');if(b)b.hidden=!q;var m=$('dndMsg');
  if(m)m.textContent=q?'🌙 Silencioso agora: só a tela e o título da aba avisam.':(st.dnd.on?'Horário ativo: '+st.dnd.from+' até '+st.dnd.to+'. Fora dele o alarme toca normalmente.':'Desligado: o alarme toca a qualquer hora.')}
@@ -1975,7 +2142,9 @@ $('dndTo').addEventListener('change',function(e){st.dnd.to=e.target.value||'08:0
 setInterval(dndUI,5000);
 
 /* --- toast --- */
-var toastT;function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},4500)}
+var toastT;function toast(t,undo){var e=$('toast'),m=String(t),bad=/inválid|apenas|only|erro|falh/i.test(m);e.textContent=(/^[\p{L}\p{N}]/u.test(m)?(bad?'⚠ ':'✔ '):'')+m;e.style.background=bad?'#ffb020':'';
+ if(undo){var b=document.createElement('button');b.type='button';b.textContent='Desfazer';b.style.cssText='margin-left:12px;border:0;border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer';b.onclick=function(){e.hidden=true;undo()};e.appendChild(b)}
+ e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},undo?8000:4500)}
 
 /* --- mini janela sempre visível --- */
 var mini={win:null,kind:'',cv:null,vid:null};
@@ -2213,7 +2382,7 @@ document.addEventListener('click',function(){if(!taxActive()||st.alarm)return;if
 setInterval(taxTick,1000);
 function initTax(){taxUI(false)}
 /* ===== MÓDULO 4: v0.9 ===== */
-var VERSION='2.0';
+var VERSION='2.2';
 st.amb=st.amb||[];st.gain=st.gain||{};st.dg=Object.assign({t:5},st.dg||{});st.fc=Object.assign({from:'18:00',to:'23:00'},st.fc||{});
 st.pg=Object.assign({target:0,now:0,auto:true},st.pg||{});st.prof=Object.assign({c:'#ff3b4a',f:'',a:'🌿'},st.prof||{});st.stat=st.stat||'on';
 st.evFired=st.evFired||{};st.sosSeen=st.sosSeen||{};st.split=Object.assign({total:'',mode:'eq',rows:[]},st.split||{});st.lang=st.lang||'pt';st.sub=st.sub||'turma';
@@ -2391,6 +2560,8 @@ function subExtra2(){if(!dbm)return;
 
 /* --- INFO / changelog --- */
 var LOG=[
+{v:'2.2',pt:['Apresentação dos painéis Admin e GTA VI e carregamento animado','Agenda de raids e wipes e divisão de loot','Contas expirando no Admin; favoritos e lidos no GTA VI'],en:['Admin and GTA VI intros and loading placeholders','Raid and wipe agenda and loot split','Expiring accounts in Admin; GTA VI favorites and read marks']},
+{v:'2.1',pt:['Presets, adiar alarme, farm noturno e exportar/importar setup','Retorno em dias, comparar builds, lucro da semana e checklist pré-raid','Busca, favoritos, botão Voltar e Desfazer'],en:['Presets, alarm snooze, night farm and setup export/import','Payback in days, build compare, weekly profit and pre-raid checklist','Search, favorites, Back button and Undo']},
 {v:'2.0',pt:['Painel Admin em página completa no estilo ROB RUN / GTA VI','Menu lateral: Visão geral, Convites, Membros e Ferramentas','Botão Admin ao lado de Sair','Estatísticas ao vivo: membros, staff, convites ativos e acessos revogados'],en:['Full-page Admin panel in ROB RUN / GTA VI style','Side menu: Overview, Invites, Members and Tools','Admin button next to Logout','Live stats: members, staff, active invites and revoked access']},
 {v:'1.9',pt:['Painel Admin separado do ROB RUN, botão ao lado de Sair no topo','Cargos: Dono (KHAOS), Admin e Moderador com permissões diferentes','Dono pode promover/rebaixar admin e moderador; admin pode definir moderador','Convites e gestão de membros no painel dedicado da staff'],en:['Admin panel separated from ROB RUN, button next to Logout at the top','Roles: Owner (KHAOS), Admin and Moderator with different permissions','Owner can promote/demote admin and moderator; admin can set moderator','Invites and member management in the dedicated staff panel']},
 {v:'1.7',pt:['Tutorial não abre mais sozinho e não bloqueia os botões na primeira visita; continua disponível manualmente em Info','Recolher imposto agora usa o mesmo registro pelo botão e pela tecla Enter','Valores por assentamento validados antes de salvar; formatos como 10k, 1,2m e 10000 são aceitos','Timer reinicia após registrar a coleta e o alarme recorrente é encerrado'],en:['Tutorial no longer opens automatically or blocks buttons on first visit; it remains available manually under Info','Collect tax now uses the same handler from the button and Enter key','Settlement amounts are validated before saving; formats such as 10k, 1.2m and 10000 are accepted','Timer resets after collection and the recurring alarm is stopped']},
