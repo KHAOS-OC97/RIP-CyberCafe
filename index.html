@@ -322,8 +322,6 @@ textarea{font:inherit}
 .inv-row.used{opacity:.72}
 .inv-row .role-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .inv-row select.sel{padding:7px 10px;font-size:.82rem;min-width:130px}
-.game-choice.admin-choice{background:radial-gradient(circle at 90% 0%,rgba(180,76,255,.22),transparent 45%),linear-gradient(145deg,#1a1024,#0d0a13)}
-.game-choice.admin-choice .game-status{color:#d28aff}
 @media(max-width:850px){
   .admin-layout{grid-template-columns:1fr}
   .admin-sidebar{position:static}
@@ -542,15 +540,6 @@ main{max-width:1440px;width:100%;padding:20px clamp(14px,2.2vw,30px) 48px}
       <span class="game-choice-symbol">🌴</span>
       <strong>GRAND THEFT AUTO VI</strong>
       <span class="game-choice-desc">Wiki inicial de Leonida, personagens, locais, informações oficiais e guias.</span>
-      <span class="game-choice-action">ENTRAR NO PAINEL <b>↗</b></span>
-    </button>
-  </div>
-  <div id="adminHubCard" hidden style="margin-top:14px">
-    <button class="game-choice admin-choice" type="button" data-select-game="admin" style="width:100%;min-height:120px">
-      <span class="game-choice-top"><span>STAFF</span><span class="game-status">PAINEL ADMIN</span></span>
-      <span class="game-choice-symbol">🛡</span>
-      <strong>ADMINISTRAÇÃO</strong>
-      <span class="game-choice-desc">Convites, membros, cargos e ferramentas da staff — painel separado dos jogos.</span>
       <span class="game-choice-action">ENTRAR NO PAINEL <b>↗</b></span>
     </button>
   </div>
@@ -1428,12 +1417,12 @@ function cloudPush(){
   if(!session||!uid)return;
   // activeGame/gtaTab ficam dentro de saves/{uid}/data junto ao estado da conta;
   // os dados existentes do ROB RUN permanecem nas mesmas chaves, sem migração destrutiva.
-  st.activeGame=(st.activeGame==='gta6'?'gta6':'robrun');
   var targetUid=uid,targetNick=session.nick;
   clearTimeout(cloudSaveT);
   cloudSaveT=setTimeout(function(){
     if(!session||uid!==targetUid||session.uid!==targetUid)return;
     var copy=JSON.parse(JSON.stringify(st));
+    if(copy.activeGame!=='gta6')copy.activeGame='robrun'; // Admin não fica salvo na nuvem
     // Não gravar credenciais nem sobrescrever a nuvem de outra sessão.
     fbPut('saves/'+targetUid,{nick:targetNick,ts:Date.now(),data:copy}).catch(function(e){console.warn('cloud save',e)});
   },1200);
@@ -1445,7 +1434,9 @@ function cloudPull(){
     if(uid!==targetUid||!session||session.uid!==targetUid)return false;
     if(!doc||!doc.data||typeof doc.data!=='object')return false;
     // A nuvem mantém o progresso da conta, sem trocar a conta ativa.
+    var noAdmin=st.activeGame==='admin';
     st=Object.assign(st,doc.data);st.nick=session.nick;normalizeCloudState();
+    if(noAdmin)st.activeGame='admin';
     try{localStorage.setItem('ripcc3',JSON.stringify(st))}catch(e){}
     return true;
   }).catch(function(e){console.warn('cloud load',e);return false});
@@ -1465,7 +1456,6 @@ function updateGameUI(){
   if(rob)rob.hidden=!logged||gameHubOpen||chosen!=='robrun';
   if(gta)gta.hidden=!logged||gameHubOpen||chosen!=='gta6';
   if(adm)adm.hidden=!logged||gameHubOpen||chosen!=='admin'||!isStaff();
-  var hubCard=$('adminHubCard');if(hubCard)hubCard.hidden=!isStaff();
   var label=$('activeGameLabel');if(label)label.textContent=GAME_NAMES[chosen]||chosen;
   var last=$('gameLastChoice');if(last)last.textContent=chosen==='admin'
     ?(en()?'Staff panel · invites, roles and tools.':'Painel da staff · convites, cargos e ferramentas.')
@@ -2401,7 +2391,7 @@ function subExtra2(){if(!dbm)return;
 
 /* --- INFO / changelog --- */
 var LOG=[
-{v:'2.0',pt:['Painel Admin em página completa no estilo ROB RUN / GTA VI','Menu lateral: Visão geral, Convites, Membros e Ferramentas','Cartão Staff no seletor de jogos + botão Admin ao lado de Sair','Estatísticas ao vivo: membros, staff, convites ativos e acessos revogados'],en:['Full-page Admin panel in ROB RUN / GTA VI style','Side menu: Overview, Invites, Members and Tools','Staff card on game selector + Admin button next to Logout','Live stats: members, staff, active invites and revoked access']},
+{v:'2.0',pt:['Painel Admin em página completa no estilo ROB RUN / GTA VI','Menu lateral: Visão geral, Convites, Membros e Ferramentas','Botão Admin ao lado de Sair','Estatísticas ao vivo: membros, staff, convites ativos e acessos revogados'],en:['Full-page Admin panel in ROB RUN / GTA VI style','Side menu: Overview, Invites, Members and Tools','Admin button next to Logout','Live stats: members, staff, active invites and revoked access']},
 {v:'1.9',pt:['Painel Admin separado do ROB RUN, botão ao lado de Sair no topo','Cargos: Dono (KHAOS), Admin e Moderador com permissões diferentes','Dono pode promover/rebaixar admin e moderador; admin pode definir moderador','Convites e gestão de membros no painel dedicado da staff'],en:['Admin panel separated from ROB RUN, button next to Logout at the top','Roles: Owner (KHAOS), Admin and Moderator with different permissions','Owner can promote/demote admin and moderator; admin can set moderator','Invites and member management in the dedicated staff panel']},
 {v:'1.7',pt:['Tutorial não abre mais sozinho e não bloqueia os botões na primeira visita; continua disponível manualmente em Info','Recolher imposto agora usa o mesmo registro pelo botão e pela tecla Enter','Valores por assentamento validados antes de salvar; formatos como 10k, 1,2m e 10000 são aceitos','Timer reinicia após registrar a coleta e o alarme recorrente é encerrado'],en:['Tutorial no longer opens automatically or blocks buttons on first visit; it remains available manually under Info','Collect tax now uses the same handler from the button and Enter key','Settlement amounts are validated before saving; formats such as 10k, 1.2m and 10000 are accepted','Timer resets after collection and the recurring alarm is stopped']},
 {v:'1.6',pt:['Corrigida a leitura dos documentos compartilhados no Firebase (mural, metas, agenda, enquetes e empréstimos)','Escutas do banco encerradas no logout e reiniciadas sem duplicação ao entrar novamente','Evita sobreposição de consultas periódicas e travamento aparente em conexões lentas','Atualizações da Sala não substituem campos enquanto estão sendo editados','Save na nuvem protegido contra troca de conta durante gravações pendentes'],en:['Fixed Firebase shared-document parsing (board, goals, events, polls and loans)','Database listeners are stopped on logout and restarted without duplicates on sign-in','Prevents overlapping polling requests and apparent freezes on slow connections','Live Crew updates no longer replace fields while they are being edited','Cloud saves are protected against account changes during pending writes']},{v:'1.5',pt:['Layout da Sala sem espremer a página; lista de jogadores ao lado do conteúdo','Nick KHAOS reservado ao dono','Registo só com código de convite','Aba Admin (só KHAOS): gerar convites de 1 dia até permanente, revogar acessos'],en:['Crew layout no longer squeezes the page; player list beside content','KHAOS nick reserved for the owner','Sign-up requires an invite code','Admin tab (KHAOS only): invite codes from 1 day to permanent, revoke access']},{v:'1.4',pt:['Login com nick do jogo + senha (conta no Firebase)','Save da conta na nuvem (progresso acompanha o login)','Lista de presença na lateral: online (verde), ausente (laranja), offline (cinza)'],en:['Login with in-game nick + password (Firebase account)','Cloud save per account (progress follows login)','Presence rail: online (green), away (orange), offline (gray)']},{v:'1.3',pt:['Turma online via Firebase Realtime Database (sala, ranking, mural, metas, agenda, enquetes, agiota, SOS)','Funciona no GitHub Pages sem Claude','ID local estável por browser; regras do RTDB controlam o acesso'],en:['Online crew via Firebase Realtime Database (room, ranking, board, goals, agenda, polls, loan shark, SOS)','Works on GitHub Pages without Claude','Stable local ID per browser; RTDB rules control access']},{v:'1.2',pt:['Versão publicada no GitHub Pages: o site abre direto pelo endereço do GitHub, sem depender do Claude','Download da imagem do ranking direto no navegador','Aviso claro quando a turma ao vivo (sala, mural, metas, agenda, enquetes, agiota, SOS) não está disponível'],en:['Version published on GitHub Pages: the site opens straight from the GitHub address, without depending on Claude','Ranking image download straight in the browser','Clear notice when the live crew features (room, board, goals, agenda, polls, loan shark, SOS) are unavailable']},
