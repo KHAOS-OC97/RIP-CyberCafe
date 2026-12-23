@@ -1330,7 +1330,7 @@ function payload(){
     end:st.end||0,alarm:!!st.alarm,wk:st.wk.k,wn:st.wk.n,wm:Math.round(st.wk.m),
     tn:st.h.n,tm:Math.round(st.h.m),ach:Object.keys(st.ach),
     stat:presenceMode||st.stat||'on',
-    pc:st.prof.c,pf:st.prof.f,pa:st.prof.a
+    pc:st.prof.c,pf:st.prof.f,pa:st.prof.a,md:st.mood||''
   };
 }
 function pub(force){
@@ -1581,6 +1581,7 @@ function roleBadge(r){
 }
 
 function accessOk(acc){
+  if(acc&&+acc.banUntil>Date.now())return false;
   if(!acc)return false;
   if(nickKey(acc.nick||acc.uid)===OWNER_NICK)return true;
   var exp=+acc.expiresAt||0;
@@ -1656,7 +1657,7 @@ function doLogin(nick,pass){
     if(!ex){if(created)return dropUser(wrong());throw wrong()}
     return (ex.passHash?hashPass(nick,pass):Promise.resolve(null)).then(function(old){
       if(created&&old!==ex.passHash||created&&!ex.passHash)return dropUser(wrong());
-      if(!accessOk(ex))throw new Error(en()?'Access expired. Ask KHAOS for a new invite.':'Acesso expirado. Pede um novo convite ao KHAOS.');
+      if(!accessOk(ex))throw new Error(en()?'Access expired. Ask KHAOS for a new invite.':'Acesso expirado ou suspenso. Fale com o KHAOS.');
       var done=function(){return afterLogin(ex.nick||String(nick).trim().slice(0,20),ex.uid||id)};
       if(!ex.passHash)return done();
       delete ex.passHash;return fbPut('accounts/'+id,ex).then(done);
@@ -1895,6 +1896,73 @@ function moreInit(){
  moreAgenda();updateGameUI();
 }
 setTimeout(moreInit,0);
+
+/* ===== clã: chat, status, aviso, log, notas, suspensão ===== */
+var clanData={chat:[],banner:null,audit:[]},MOODS={'':'🟢 Online',farm:'🌿 Farmando',raid:'🚨 Em raid',afk:'💤 AFK'};
+function clanRef(p){return firebase.database().ref(p)}
+function clanKey(){return Date.now()+'-'+Math.random().toString(36).slice(2,7)}
+function clanFail(e){console.warn(e);toast('Erro: sem permissão. Publique as regras novas no Firebase.')}
+function clanWatch(path,n,cb){var r=clanRef(path),q=n?r.limitToLast(n):r,h=function(snap){cb(snap)};q.on('value',h,function(e){console.warn(path,e)});trackDbListener(function(){q.off('value',h)})}
+function clanList(snap){var a=[];snap.forEach(function(c){a.push(Object.assign({k:c.key},c.val()))});return a}
+function clanListen(){
+ if(!fbAuth())return;
+ clanWatch('chat',50,function(s){clanData.chat=clanList(s);clanUI()});
+ clanWatch('banner',0,function(s){clanData.banner=s.val();clanUI()});
+ if(isAdmin())clanWatch('audit',50,function(s){clanData.audit=clanList(s).reverse();clanUI()});
+}
+function clanUI(){
+ var c=$('chatList');if(c){c.innerHTML=clanData.chat.map(function(m){return'<div><b>'+esc(m.nick)+'</b> <small>'+new Date(m.ts).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})+'</small> '+esc(m.t)+'</div>'}).join('')||'<span class="note">Sem mensagens.</span>';c.scrollTop=c.scrollHeight}
+ var m=$('moodList');if(m)m.innerHTML=rooms.filter(function(r){return Date.now()-(r.d.seen||0)<18e4&&r.d.stat!=='off'}).map(function(r){return'<div>'+esc(r.d.nick||r.id)+' — '+(MOODS[r.d.md||'']||MOODS[''])+'</div>'}).join('');
+ var b=$('banBar'),v=clanData.banner;if(b){b.hidden=!v||!v.t||v.until<Date.now()||!session;b.textContent=b.hidden?'':'📢 '+v.t}
+ var a=$('auditList');if(a)a.innerHTML=clanData.audit.map(function(x){return'<div><small>'+new Date(x.ts).toLocaleString(LOC())+'</small> <b>'+esc(x.by)+'</b> '+esc(x.what)+'</div>'}).join('')||'<span class="note">Sem registros.</span>';
+ ['bnCard','auCard','mbCard'].forEach(function(i){if($(i))$(i).hidden=i!=='mbCard'&&!isAdmin()});
+}
+function clanMembers(){
+ var sel=$('mbSel');if(!sel)return;var cur=sel.value;
+ sel.innerHTML=accountsCache.map(function(a){var id=a.uid||nickKey(a.nick);return'<option value="'+esc(id)+'">'+esc(a.nick||id)+(+a.banUntil>Date.now()?' (suspenso)':'')+'</option>'}).join('');
+ if(cur)sel.value=cur;clanNote();
+}
+function clanNote(){var id=$('mbSel').value;if(id)clanRef('notes/'+id).once('value').then(function(s){$('mbNote').value=(s.val()||{}).t||''},clanFail)}
+function clanBan(days){
+ var id=$('mbSel').value;if(!id||!isAdmin())return;
+ fbGet('accounts/'+id).then(function(a){
+  if(!a||id===OWNER_NICK||(a.role==='admin'&&!isOwner())){toast('Erro: apenas o dono pode suspender admins');return}
+  a.banUntil=days?Date.now()+days*864e5:0;return fbPut('accounts/'+id,a).then(function(){toast(days?'Membro suspenso por '+days+' dia(s)':'Suspensão removida');adminUI()});
+ }).catch(clanFail);
+}
+function clanInit(){
+ var bar=document.createElement('div');bar.id='banBar';bar.hidden=true;bar.style.cssText='margin:0 0 12px;padding:12px;border-radius:12px;border:1px solid #ffc933;color:#ffc933;font-weight:700';
+ $('gameWorkspace').parentNode.insertBefore(bar,$('gameWorkspace'));
+ var inp=function(id,ph,n){return'<input id="'+id+'" placeholder="'+ph+'" maxlength="'+n+'" style="width:100%;box-sizing:border-box;margin:6px 0">'},btn=function(a,t){return'<button type="button" class="b g" data-clan="'+a+'">'+t+'</button> '};
+ moreCard($('tab-sala'),'chatCard','<h2>💬 Chat do clã</h2><div id="chatList" style="max-height:240px;overflow-y:auto"></div>'+inp('chatTxt','Mensagem',200)+btn('send','Enviar'));
+ var opts=Object.keys(MOODS).map(function(k){return'<option value="'+k+'">'+MOODS[k]+'</option>'}).join('');
+ moreCard($('tab-sala'),'moodCard','<h2>🎮 Meu status</h2><select class="sel" id="moodSel">'+opts+'</select><div id="moodList"></div>');
+ var ov=$('admin-pane-overview'),mp=$('admin-pane-members');
+ moreCard(ov,'bnCard','<h2>📢 Aviso para o clã</h2>'+inp('bnTxt','Texto do aviso',160)+'<label>Horas no ar <input type="number" id="bnH" min="1" value="24" style="width:80px"></label> '+btn('banner','Publicar')+btn('bannerOff','Remover'));
+ moreCard(ov,'auCard','<h2>🧾 Log de auditoria</h2><div id="auditList" style="max-height:260px;overflow-y:auto"></div>');
+ moreCard(mp,'mbCard','<h2>🗒️ Notas internas e suspensão</h2><select class="sel" id="mbSel"></select><textarea id="mbNote" rows="3" style="width:100%" placeholder="Só a staff vê"></textarea>'+btn('note','Salvar nota')+'<span id="mbBan">'+btn('b1','Suspender 1 dia')+btn('b7','7 dias')+btn('b30','30 dias')+btn('b0','Liberar')+'</span>');
+ $('moodSel').value=st.mood||'';
+ $('moodSel').onchange=function(){st.mood=this.value;save();pub(true)};$('mbSel').onchange=clanNote;
+ $('chatTxt').onkeydown=function(e){if(e.key==='Enter')document.querySelector('[data-clan=send]').click()};
+ document.addEventListener('click',function(e){var el=e.target.closest('[data-clan]');if(!el||!fbAuth())return;var a=el.getAttribute('data-clan');
+  if(a==='send'){var t=$('chatTxt').value.trim();if(!t)return;$('chatTxt').value='';clanRef('chat/'+clanKey()).set({id:uid,nick:st.nick,t:t.slice(0,200),ts:Date.now()}).catch(clanFail)}
+  if(a==='banner'||a==='bannerOff'){var v=a==='banner'?{t:$('bnTxt').value.trim(),until:Date.now()+Math.max(1,+$('bnH').value||24)*36e5}:{t:'',until:0};fbPut('banner',v).then(function(){toast('Aviso atualizado')}).catch(clanFail)}
+  if(a==='note'&&$('mbSel').value)clanRef('notes/'+$('mbSel').value).set({t:$('mbNote').value.slice(0,500),by:st.nick,ts:Date.now()}).then(function(){toast('Nota salva')},clanFail);
+  if(/^b\d+$/.test(a))clanBan(+a.slice(1));
+ });
+ var oPut=fbPut;fbPut=function(path,d){return oPut(path,d).then(function(r){
+  if(isStaff()&&path!=='accounts/'+uid){var w='',p=path.split('/');
+   if(p[0]==='invites')w=(d.revoked?'revogou o convite ':'gerou/usou o convite ')+p[1];
+   else if(p[0]==='accounts')w=d.revoked?'revogou '+p[1]:'alterou '+p[1]+' (cargo: '+(d.role||'member')+(+d.banUntil>Date.now()?', suspenso':'')+')';
+   else if(path==='banner')w=d.t?'publicou um aviso':'removeu o aviso';
+   if(w&&fbAuth())clanRef('audit/'+clanKey()).set({by:uid,what:w,ts:Date.now()}).catch(function(e){console.warn(e)})}
+  return r})};
+ var oRoom=startRoomListeners;startRoomListeners=function(){oRoom();clanListen()};
+ var oExp=moreExpiring;moreExpiring=function(){oExp();clanMembers();if($('mbBan'))$('mbBan').hidden=!isAdmin()};
+ var oGame=updateGameUI;updateGameUI=function(){oGame();clanUI()};
+ setInterval(clanUI,15000);if(session&&dbUnsubs.length)clanListen();clanUI();
+}
+setTimeout(clanInit,0);
 
 function openAdminPanel(){
   if(!isStaff()){toast(en()?'Staff only.':'Apenas staff.');return}
@@ -2472,7 +2540,7 @@ $('tab-sala').addEventListener('click',function(e){var el=e.target.closest('[dat
  if(a==='stat'){st.stat=el.dataset.v;save();profUI();pub()}
  else if(a==='av'){st.prof.a=el.dataset.v;save();profUI();pub()}
  else if(a==='col'){st.prof.c=el.dataset.v;save();profUI();pub()}
- else if(a==='sos'){var m=$('sosMsg').value.trim().slice(0,60);st.sosOut={ts:Date.now(),msg:m};save();pub(true);toast('🆘 '+(en()?'SOS sent':'SOS enviado'));setTimeout(function(){if(st.sosOut&&Date.now()-st.sosOut.ts>=170000){st.sosOut=null;pub(true)}},180000)}});
+ else if(a==='sos'){var m=($('sosMsg').value.trim()+(st.server.name?' @ '+st.server.name:'')).slice(0,60);st.sosOut={ts:Date.now(),msg:m};save();pub(true);toast('🆘 '+(en()?'SOS sent':'SOS enviado'));setTimeout(function(){if(st.sosOut&&Date.now()-st.sosOut.ts>=170000){st.sosOut=null;pub(true)}},180000)}});
 $('tab-sala').addEventListener('change',function(e){if(e.target.id==='profF'){st.prof.f=e.target.value.trim().slice(0,40);save();pub()}});
 setInterval(function(){if(st.nick)pub(true)},90000);
 
