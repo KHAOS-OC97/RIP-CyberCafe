@@ -1338,13 +1338,27 @@ function showAuth(show){
   g.hidden=!show;
   document.body.style.overflow=show?'hidden':'';
 }
+function sessionOk(s){
+  return !!(s&&s.uid&&String(s.nick||'').trim());
+}
 function showAuthUI(){
-  var logged=!!session;
+  // Sessão incompleta (nick vazio / uid ausente) = deslogado — evita tela preta com "Conta: —"
+  if(session&&!sessionOk(session)){
+    try{saveSession(null)}catch(e){}
+    session=null;uid=null;gameHubOpen=false;
+  }
+  var logged=sessionOk(session);
   var bar=$('authBar');if(bar)bar.hidden=!logged;
   var who=$('authWho');if(who)who.textContent=logged?(session.nick||'—'):'—';
   var ab=$('adminTabBtn');if(ab)ab.hidden=!isOwner();
   showAuth(!logged);
   updateGameUI();
+  // Garantia: se logado e nada visível, abre o seletor de jogos
+  if(logged){
+    var hub=$('gameHub'),work=$('gameWorkspace');
+    var hubVis=hub&&!hub.hidden,workVis=work&&!work.hidden;
+    if(!hubVis&&!workVis){gameHubOpen=true;updateGameUI()}
+  }
   if(logged&&isOwner()){try{adminUI()}catch(e){}}
 }
 function setAuthMode(m){
@@ -1461,15 +1475,22 @@ function initDb(){try{
     try{if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);dbm=makeSdkDb()}catch(e){console.warn(e)}
   }
   session=loadSession();
+  // Descarta sessão corrompida / incompleta (causa da tela preta com "Conta: —")
+  if(session&&!sessionOk(session)){
+    try{saveSession(null)}catch(e){}
+    session=null;
+  }
   bindPresence();
   bindAuthUI();
-  if(session&&session.uid&&session.nick){
+  if(sessionOk(session)){
     gameHubOpen=true;
     uid=session.uid;st.nick=session.nick;st.activeGame=localGameForAccount(session.uid);
     showAuthUI();
+    showGameHub();
     // validate account still exists, then pull save
     fbGet('accounts/'+session.uid).then(function(acc){
       if(!acc){doLogout();return}
+      if(!accessOk(acc)){doLogout();return}
       cloudPull().then(function(){
         try{cfg();render()}catch(e){}
         startRoomListeners();
@@ -1480,10 +1501,11 @@ function initDb(){try{
       roomState='err';showAuthUI();roomUI();showGameHub();
     });
   }else{
+    session=null;uid=null;gameHubOpen=false;
     showAuthUI();
     roomState='off';
   }
-}catch(e){console.warn(e);roomState='off';showAuth(true)}}
+}catch(e){console.warn(e);roomState='off';try{showAuth(true)}catch(e2){}}}
 
 
 function fmtExp(acc){
@@ -2307,7 +2329,21 @@ function growWikiInit(){if(growWikiBound){growRender();return}growWikiBound=true
  growRender();growStore();
 }
 
-loadExtra();var _d0=st.servers[srvKey()];$('ownerName').value=(_d0&&_d0.owner)||'';cfg();render();chkLoop();setInterval(tick,500);showTab(st.tab);raidUI();initGameUI();initDb();initExtra();initTax();initV9();initLang();initCr();
+try{loadExtra()}catch(e){console.warn('loadExtra',e)}
+try{var _d0=st.servers[srvKey()];var _ow=$('ownerName');if(_ow)_ow.value=(_d0&&_d0.owner)||''}catch(e){console.warn('ownerName boot',e)}
+try{cfg()}catch(e){console.warn('cfg',e)}
+try{render()}catch(e){console.warn('render',e)}
+try{chkLoop()}catch(e){}
+setInterval(tick,500);
+try{showTab(st.tab||'estufa')}catch(e){}
+try{raidUI()}catch(e){}
+try{initGameUI()}catch(e){console.warn('initGameUI',e)}
+try{initDb()}catch(e){console.warn('initDb',e);try{showAuth(true)}catch(e2){}}
+try{initExtra()}catch(e){}
+try{initTax()}catch(e){}
+try{initV9()}catch(e){}
+try{initLang()}catch(e){}
+try{initCr()}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){try{if(ctx)ctx.resume()}catch(e){}tick()}});
 document.addEventListener('click',function(){if(st.end>0&&!st.alarm){if(!ctxOk())unlock();else if(!sched.length)resched()}},{once:false});setInterval(raidTick,1000);
 })();
