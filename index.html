@@ -560,26 +560,40 @@ body.compact #particleCanvas{opacity:.2}
 [data-theme-jogo="gta6"] #particleCanvas{opacity:.4}
 [data-theme-jogo="stalzone"] #particleCanvas{opacity:.5}
 
-/* ---------- MOEDA REAL (CSS puro, estilo coin dourado) ---------- */
-#coin3d{position:fixed;top:12px;left:12px;z-index:101;width:52px;height:52px;cursor:pointer;transition:transform .2s;filter:drop-shadow(0 4px 12px rgba(0,0,0,.4));}
-#coin3d:hover{transform:scale(1.15) rotate(-5deg);filter:drop-shadow(0 6px 16px rgba(255,215,0,.4))}
-#coin3d:active{transform:scale(.92)}
-.coin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 0.6s;}
-.coin-face{position:absolute;width:100%;height:100%;border-radius:50%;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #b8860b;box-sizing:border-box;}
-.coin-front{background:radial-gradient(circle at 35% 35%,#ffeaa7,#d4a017,#b8860b);box-shadow:inset 0 0 20px rgba(255,255,255,.4),inset 0 0 40px rgba(184,134,11,.3);}
-.coin-back{background:radial-gradient(circle at 65% 65%,#f0e68c,#daa520,#a67c00);transform:rotateY(180deg);box-shadow:inset 0 0 20px rgba(0,0,0,.2);}
-.coin-ring{position:absolute;inset:4px;border-radius:50%;border:2px solid #fff;opacity:.6;}
-.coin-inner{position:relative;text-align:center;font-family:'Orbitron','Rajdhani',sans-serif;color:#2a1a0a;}
-.coin-cafe{font-size:1.6rem;display:block;margin-bottom:2px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));}
-.coin-text{font-size:.62rem;font-weight:900;letter-spacing:.08em;display:block;color:#4a2e0a;}
-.coin-value{font-size:.5rem;font-weight:700;letter-spacing:.1em;display:block;margin-top:1px;opacity:.8;}
-.coin-swirl{font-size:1.4rem;display:block;margin-bottom:4px;opacity:.9;}
-.coin-text2{font-size:.55rem;font-weight:800;letter-spacing:.1em;display:block;color:#4a2e0a;opacity:.85;}
-.coin-shine{position:absolute;top:-30%;left:-30%;width:60%;height:60%;background:linear-gradient(135deg,transparent,rgba(255,255,255,.35),transparent);transform:rotate(45deg);border-radius:50%;pointer-events:none;animation:shine 3s infinite;}
-@keyframes shine{0%{transform:translate(-60%,-60%) rotate(45deg)}100%{transform:translate(60%,60%) rotate(45deg)}}
-.coin-toast{position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);background:#000;border:1px solid #d4a017;color:#ffeaa7;padding:4px 8px;border-radius:8px;font-size:.65rem;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5;}
-#coin3d:hover .coin-toast{opacity:1}
-body.compact #coin3d{top:6px;left:6px;width:44px;height:44px}
+/* ---------- MOEDA 3D RIP (sua moeda bonita) ---------- */
+#coinWrap{position:fixed;top:10px;left:10px;z-index:101;width:220px;height:220px;pointer-events:none;}
+#coinWrap canvas{width:100%;height:100%;display:block;pointer-events:auto;touch-action:none;cursor:grab}
+#coinWrap canvas:active{cursor:grabbing}
+#coinDica{position:fixed;bottom:14px;left:0;right:0;text-align:center;margin:0;padding:0 12px;pointer-events:none;color:#dffcff;font-family:system-ui,sans-serif;font-size:.85rem;z-index:101}
+#coinCount{position:fixed;top:14px;left:250px;z-index:102;background:rgba(3,5,10,.85);border:1px solid #00f2ff;color:#00f2ff;border-radius:10px;padding:6px 12px;font-family:'Orbitron','Rajdhani',sans-serif;font-weight:900;font-size:.85rem;pointer-events:none;display:block}
+body.compact #coinWrap{top:6px;left:6px;width:160px;height:160px}
+body.compact #coinCount{top:8px;left:180px;font-size:.7rem;padding:4px 8px}
+
+/* ---------- LOJA DE COINS (modal interativo) ---------- */
+#shopModal{position:fixed;inset:0;background:rgba(3,5,10,.88);z-index:1000;display:none;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(12px)}
+#shopModal.shown{display:flex}
+.shop-card{background:linear-gradient(145deg,#16101f,#0c0814);border:2px solid #00f2ff;border-radius:16px;width:90vw;max-width:560px;max-height:85vh;overflow:auto;position:relative;box-shadow:0 0 60px rgba(0,242,255,.35),0 0 0 1px rgba(255,255,255,.06)}
+.shop-header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid #1c3a46}
+.shop-header h3{margin:0;font-family:'Orbitron','Rajdhani',sans-serif;color:#00f2ff;font-size:1.3rem;letter-spacing:.08em}
+.shop-balance{display:flex;align-items:center;gap:8px;font-family:'Orbitron','Rajdhani',sans-serif;color:#00f2ff;font-weight:900;font-size:1rem}
+.shop-balance b{color:#fff}
+.shop-close{background:transparent;border:1px solid #00f2ff;color:#00f2ff;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
+.shop-close:hover{background:#00f2ff;color:#05070a}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;padding:18px}
+.shop-item{border:1px solid #1c3a46;border-radius:12px;padding:14px;text-align:center;background:rgba(255,255,255,.02);transition:all .2s;cursor:pointer;position:relative;overflow:hidden}
+.shop-item:hover{border-color:#00f2ff;transform:translateY(-4px);box-shadow:0 0 24px rgba(0,242,255,.25)}
+.shop-item.purchased{opacity:.5;filter:grayscale(1);border-color:#555;cursor:not-allowed}
+.shop-item.can-buy:hover{background:rgba(0,242,255,.08)}
+.shop-item-icon{font-size:2.4rem;margin-bottom:10px;display:block}
+.shop-item h4{margin:0 0 6px;font-family:'Orbitron','Rajdhani',sans-serif;color:#00f2ff;font-size:.95rem}
+.shop-item p{margin:0 0 10px;color:#b8d8e8;font-size:.78rem;line-height:1.4}
+.shop-item-price{font-family:'Orbitron','Rajdhani',sans-serif;font-weight:900;color:#fff;font-size:1rem;display:block;margin-bottom:10px}
+.shop-item button{background:linear-gradient(100deg,#00f2ff,#bc13fe);color:#05070a;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;width:100%;font-size:.85rem}
+.shop-item button:hover{filter:brightness(1.2);box-shadow:0 0 20px rgba(0,242,255,.6)}
+.shop-item button:disabled{opacity:.6;cursor:not-allowed;filter:none}
+.shop-item button.cant-buy{background:#3a3a3a;color:#888;cursor:not-allowed}
+.shop-footer{padding:14px 18px;border-top:1px solid #1c3a46;display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:#8a9bb0}
+.shop-hint{color:#b8d8e8;font-size:.7rem}
 
 /* ---------- TOOLBAR DE EXIBIÇÃO / SEGUNDO MONITOR ---------- */
 .view-toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 14px;padding:0 4px}
@@ -634,7 +648,7 @@ body.compact .right-controls button{padding:6px 10px;font-size:.75rem}
 /* ===== VISIBILIDADE FORÇADA DOS ELEMENTOS DE UI ===== */
 #hackLoad{z-index:10000!important}
 #particleCanvas{z-index:1!important;opacity:.45!important}
-#coin3d{z-index:100!important;position:fixed!important}
+
 .audio-control{z-index:100!important;position:fixed!important}
 .right-controls{z-index:101!important}
 .view-toolbar{z-index:100!important;position:relative!important}
@@ -675,26 +689,26 @@ body.compact main{padding:8px 10px 26px!important}
 
 <canvas id="particleCanvas"></canvas>
 
-<div id="coin3d" title="RIP Coins — clique para abrir a Loja" class="coin">
-  <div class="coin-face coin-front">
-    <div class="coin-ring"></div>
-    <div class="coin-inner">
-      <div class="coin-cafe">☕</div>
-      <div class="coin-text">RIP</div>
-      <div class="coin-value">COIN</div>
+<div id="coinWrap" title="RIP Coins — arraste para girar · clique para jogar">
+  <canvas id="moedaCanvas"></canvas>
+</div>
+<p id="coinDica">Arraste para girar. Clique para jogar a moeda.</p>
+<div id="coinCount">🪙 <b id="coinCountNum">0</b></div>
+
+<!-- ===== LOJA DE COINS ===== -->
+<div id="shopModal" role="dialog" aria-modal="true" aria-label="Loja de Coins RIP">
+  <div class="shop-card">
+    <div class="shop-header">
+      <h3>🛒 LOJA RIP COINS</h3>
+      <div class="shop-balance">🪙 <b id="shopBalance">0</b></div>
+      <button class="shop-close" id="shopClose">✕</button>
     </div>
-    <div class="coin-shine"></div>
-  </div>
-  <div class="coin-face coin-back">
-    <div class="coin-ring"></div>
-    <div class="coin-inner">
-      <div class="coin-swirl"></div>
-      <div class="coin-text2">CYBER</div>
-      <div class="coin-text2">CAFÉ</div>
+    <div class="shop-grid" id="shopGrid"></div>
+    <div class="shop-footer">
+      <span class="shop-hint">Itens comprados ficam salvos na sua conta • Coins ganhos usando o painel</span>
+      <span class="shop-hint">v1.0 · RIP Cyber Café</span>
     </div>
-    <div class="coin-shine"></div>
   </div>
-  <div class="coin-toast" id="coinToast">🛒 Loja de Coins</div>
 </div>
 
 <div class="audio-control" id="audioControl" aria-label="Controle de áudio">
@@ -3386,33 +3400,161 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
 
 /* ---------- ÁUDIO 8-BIT ÚNICO (sem duplicação) ---------- */
 
-/* ---------- MOEDA 3D COM CAFÉ (Three.js) ---------- */
+/* ---------- MOEDA 3D RIP — SUA MOEDA BONITA (Three.js) ---------- */
 (function(){
-  if(!window.THREE)return;
-  var el=$('coin3d');if(!el)return;
-  var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,0.1,100);
-  camera.position.z=4;
-  var renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setSize(46,46);renderer.setPixelRatio(window.devicePixelRatio||1);el.appendChild(renderer.domElement);
-  var geometry=new THREE.TorusKnotGeometry(0.85,0.28,60,12);
-  var material=new THREE.MeshStandardMaterial({color:0x6f4e37,emissive:0x2b180b,metalness:0.4,roughness:0.4});
-  var mesh=new THREE.Mesh(geometry,material);scene.add(mesh);
-  var light=new THREE.PointLight(0xffffff,1,10);light.position.set(2,2,4);scene.add(light);
-  var amb=new THREE.AmbientLight(0x404040,1);scene.add(amb);
-  // espuma do café no topo
-  var foamGeo=new THREE.CylinderGeometry(0.85,0.85,0.12,32);
-  var foamMat=new THREE.MeshStandardMaterial({color:0xf5e6d3,emissive:0x1a1008});
-  var foam=new THREE.Mesh(foamGeo,foamMat);foam.position.y=0.92;scene.add(foam);
-  var steamPts=[];
-  for(var i=0;i<6;i++)steamPts.push({y:1.2+Math.random()*0.8,x:(Math.random()-0.5)*0.4,life:Math.random()+0.5});
-  function render(){
-    mesh.rotation.y+=0.015;mesh.rotation.x+=0.01;
-    foam.rotation.z+=0.005;
-    renderer.render(scene,camera);
-    requestAnimationFrame(render)
+  if(!window.THREE){$('coinDica').textContent='Não foi possível carregar o 3D. Verifique a internet.';return}
+  var CIANO='#00f2ff',ROXO='#bc13fe';
+  var canvas=$('moedaCanvas');
+  var dica=$('coinDica');
+  var countNum=$('coinCountNum');
+
+  // saldo de coins
+  var coins=parseInt(localStorage.getItem('rip_coins')||'0',10);
+  function saveCoins(){try{localStorage.setItem('rip_coins',String(coins))}catch(e){}}
+  function setCoins(n){coins=n;countNum.textContent=String(coins);saveCoins();}
+
+  function face(verso){
+    var c=document.createElement('canvas');c.width=c.height=1024;var x=c.getContext('2d');
+    function anel(r,cor,l){x.beginPath();x.arc(512,512,r,0,Math.PI*2);x.strokeStyle=cor;x.lineWidth=l;x.shadowColor=cor;x.shadowBlur=24;x.stroke();x.shadowBlur=0}
+    function curvo(t,r,ang,embaixo){
+      x.font='bold 70px monospace';x.fillStyle='#eaffff';x.textAlign='center';x.textBaseline='middle';
+      var passo=54/r,d=embaixo?-1:1,a=ang-d*passo*(t.length-1)/2;
+      for(var i=0;i<t.length;i++,a+=d*passo){x.save();x.translate(512+Math.cos(a)*r,512+Math.sin(a)*r);x.rotate(a+d*Math.PI/2);x.fillText(t[i],0,0);x.restore()}
+    }
+    var g=x.createRadialGradient(400,360,40,512,512,520);g.addColorStop(0,'#243b4d');g.addColorStop(1,'#07101a');
+    x.fillStyle=g;x.fillRect(0,0,1024,1024);
+    anel(492,CIANO,16);anel(350,ROXO,8);
+    curvo(verso?'RIP COIN':'RIP CYBER CAFÉ',420,-Math.PI/2);
+    curvo(verso?'INSERT COFFEE':'★ ONLINE ★',420,Math.PI/2,true);
+    x.shadowColor=CIANO;x.shadowBlur=30;x.strokeStyle=CIANO;x.fillStyle=CIANO;x.lineWidth=26;x.lineJoin=x.lineCap='round';
+    if(!verso){
+      x.beginPath();x.moveTo(350,490);x.lineTo(630,490);x.lineTo(600,660);x.lineTo(380,660);x.closePath();x.stroke();
+      x.beginPath();x.arc(632,555,55,-1.4,1.6);x.stroke();
+      x.beginPath();x.moveTo(320,710);x.lineTo(670,710);x.stroke();
+      x.strokeStyle=ROXO;x.shadowColor=ROXO;x.lineWidth=18;
+      [420,490,560].forEach(function(p){x.beginPath();x.moveTo(p,440);x.lineTo(p,390);x.lineTo(p+34,355);x.lineTo(p+34,305);x.stroke();x.beginPath();x.arc(p+34,290,12,0,Math.PI*2);x.stroke()});
+      x.font='bold 60px monospace';x.fillStyle='#fff';x.textAlign='center';x.fillText('>_',490,578);
+    }else{
+      x.font='bold 340px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('1',512,520);
+      x.lineWidth=10;x.strokeStyle=ROXO;x.shadowColor=ROXO;
+      [-1,1].forEach(function(s){[-90,0,90].forEach(function(y){x.beginPath();x.moveTo(512+s*140,520+y);x.lineTo(512+s*210,520+y);x.lineTo(512+s*250,520+y*1.5);x.stroke();x.beginPath();x.arc(512+s*264,520+y*1.5,12,0,Math.PI*2);x.stroke()})});
+    }
+    var t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;
   }
-  render();
-  el.addEventListener('mouseenter',function(){el.style.transform='scale(1.2)'});
-  el.addEventListener('mouseleave',function(){el.style.transform='scale(1)'});
+
+  var cena=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,50);
+  var r=new THREE.WebGLRenderer({antialias:true,alpha:true,canvas:canvas});
+  r.setPixelRatio(Math.min(devicePixelRatio,2));
+  var moeda=new THREE.Group();cena.add(moeda);
+  var metal=new THREE.MeshStandardMaterial({color:0x9fb8c8,metalness:.75,roughness:.3});
+  var borda=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,.24,96,1,true),metal);borda.rotation.x=Math.PI/2;moeda.add(borda);
+  [1,-1].forEach(function(s){
+    var t=face(s<0);
+    var f=new THREE.Mesh(new THREE.CircleGeometry(1.5,96),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0x777777,metalness:.35,roughness:.4}));
+    f.position.z=s*.12;if(s<0)f.rotation.y=Math.PI;moeda.add(f);
+    var aro=new THREE.Mesh(new THREE.TorusGeometry(1.5,.055,16,128),metal);aro.position.z=s*.12;moeda.add(aro);
+  });
+  var dente=new THREE.BoxGeometry(.04,.05,.24);
+  for(var i=0;i<90;i++){var a=i/90*Math.PI*2,d=new THREE.Mesh(dente,metal);d.position.set(Math.cos(a)*1.515,Math.sin(a)*1.515,0);d.rotation.z=a;moeda.add(d)}
+  cena.add(new THREE.AmbientLight(0xffffff,.45));
+  [[0xffffff,.8,1,2,5],[0x00f2ff,1.6,-4,1,2],[0xbc13fe,1.6,4,-2,1]].forEach(function(l){var p=new THREE.PointLight(l[0],l[1],20);p.position.set(l[2],l[3],l[4]);cena.add(p)});
+
+  function tam(){
+    cam.aspect=canvas.clientWidth/canvas.clientHeight||1;
+    cam.position.z=6;
+    cam.updateProjectionMatrix();
+    r.setSize(canvas.clientWidth,canvas.clientHeight);
+  }
+  window.addEventListener('resize',tam);tam();
+
+  var el=canvas,arrastando=false,px,py,andou=0,vel=.01,incl=0,salto=null;
+  el.addEventListener('pointerdown',function(e){arrastando=true;andou=0;px=e.clientX;py=e.clientY;vel=0;el.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',function(e){if(!arrastando)return;var dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;andou+=Math.abs(dx)+Math.abs(dy);vel=dx*.01;moeda.rotation.y+=vel;incl=Math.max(-1,Math.min(1,incl+dy*.01))});
+  el.addEventListener('pointerup',function(){arrastando=false;if(andou<6&&!salto){salto={t:performance.now(),meia:Math.random()<.5?0:1,de:moeda.rotation.y};dica.textContent='Girando…'}});
+  el.addEventListener('pointercancel',function(){arrastando=false});
+
+  // 2 cliques = abrir loja, 1 clique = jogar moeda / mostrar coins
+  var clicks=0,timerClique=null;
+  el.addEventListener('click',function(e){
+    e.preventDefault();e.stopPropagation();
+    clicks++;
+    if(clicks===1){
+      timerClique=setTimeout(function(){
+        clicks=0;
+        toast('🪙 '+coins+' coins');
+        try{
+          var ac=new(window.AudioContext||window.webkitAudioContext)();
+          var o=ac.createOscillator(),g=ac.createGain();
+          o.type='square';o.frequency.setValueAtTime(1200,ac.currentTime);o.frequency.exponentialRampToValueAtTime(2400,ac.currentTime+0.15);
+          g.gain.setValueAtTime(0.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.15);
+          o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+0.15);
+        }catch(err){}
+      },250);
+    }else if(clicks===2){
+      clearTimeout(timerClique);clicks=0;
+      openShop();
+    }
+  });
+
+  (function anima(agora){
+    requestAnimationFrame(anima);
+    if(salto){
+      var k=Math.min(1,(agora-salto.t)/1400),s=1-Math.pow(1-k,3);
+      var alvo=(Math.round(salto.de/(Math.PI*2))+4)*Math.PI*2+salto.meia*Math.PI;
+      moeda.rotation.y=salto.de+(alvo-salto.de)*s;moeda.position.y=Math.sin(k*Math.PI)*.8;incl*=.9;
+      if(k>=1){dica.textContent=(salto.meia?'Coroa: RIP COIN':'Cara: xícara')+'. Clique para jogar de novo.';salto=null;vel=0}
+    }else if(!arrastando){moeda.rotation.y+=vel;vel*=.985}
+    moeda.rotation.x=incl;
+    r.render(cena,cam);
+  })(performance.now());
+
+  // janela da loja
+  var modal=$('shopModal');
+  var grid=$('shopGrid');
+  var btnClose=$('shopClose');
+  var bal=$('shopBalance');
+
+  var shopItems=[
+    {id:'tema_premium',nome:'Tema Neon VIP',desc:'Tema exclusivo verde neon com brilho',preco:50,icone:'💎'},
+    {id:'icone_exclusivo',nome:'Ícone de Perfil',desc:'Ícone especial na Sala da Turma',preco:30,icone:'🎭'},
+    {id:'sem_anuncios',nome:'Remover Anúncios',desc:'Experiência sem interrupções',preco:100,icone:'🚫'},
+    {id:'moeda_da_sorte',nome:'Moeda da Sorte',desc='+10% de ganho nas colheitas',preco:75,icone:'🍀'},
+    {id:'musica_8bit',nome:'Música 8-bit',desc:'Desbloquear faixas chiptune',preco:25,icone:'🎵'},
+    {id:'fundo_animado',nome:'Fundo Animado',desc:'Partículas exclusivas do seu jogo',preco:60,icone:'✨'}
+  ];
+
+  var comprados=JSON.parse(localStorage.getItem('rip_shop_comprados')||'[]');
+
+  function renderShop(){
+    if(!grid)return;
+    grid.innerHTML='';
+    bal.textContent=String(coins);
+    shopItems.forEach(function(item){
+      var ja=comprados.indexOf(item.id)>=0;
+      var pode=coins>=item.preco;
+      var div=document.createElement('div');
+      div.className='shop-item'+(ja?' purchased':(pode?' can-buy':''));
+      div.innerHTML=
+        '<span class="shop-item-icon">'+item.icone+'</span>'+
+        '<h4>'+item.nome+'</h4>'+
+        '<p>'+item.desc+'</p>'+
+        '<span class="shop-item-price">'+item.preco+' coins</span>'+
+        '<button'+(ja?' disabled title="Já comprado"':pode?'':' class="cant-buy" disabled title="Coins insuficientes"')+'>'+(ja?'✅ Comprado':pode?'Comprar':'Sem coins')+'</button>';
+      div.onclick=function(){
+        if(ja)return;
+        if(!pode){toast('💸 Coins insuficientes!');return;}
+        if(confirm('Comprar "'+item.nome+'" por '+item.preco+' coins?')){
+          setCoins(coins-item.preco);
+          comprados.push(item.id);
+          localStorage.setItem('rip_shop_comprados',JSON.stringify(comprados));
+          renderShop();
+          toast('✅ '+item.nome+' comprado!');
+        }
+      };
+      grid.appendChild(div);
+    });
+  }
+
 })();
 
 /* ---------- TILT EFETO NOS CARDS ---------- */
@@ -3654,26 +3796,6 @@ document.addEventListener('DOMContentLoaded',function(){
     mute.addEventListener('click',function(){muted=!muted;if(gain&&noteTimer)gain.gain.value=muted?0:(vol?+vol.value:0.3)*0.4;mute.setAttribute('aria-pressed',muted);mute.textContent=muted?'LIGAR SOM':'MUTAR';toast(muted?'🔇 Áudio mutado':'🔊 Áudio 8-bit ligado');});
     if(vol)vol.addEventListener('input',function(){if(gain&&!muted)gain.gain.value=(vol?+vol.value:0.3)*0.4;});
     window.addEventListener('click',function(e){if(!e.target.closest('#audioControl')&&!noteTimer)start();},{once:true});
-  })();
-
-  /* ---------- MOEDA — CLICK ABRE LOJA ---------- */
-  (function(){
-    var el=$('coin3d');if(!el)return;
-    var front=el.querySelector('.coin-front');
-    var back=el.querySelector('.coin-back');
-    var flipped=false;
-    el.addEventListener('click',function(e){
-      e.preventDefault();e.stopPropagation();
-      flipped=!flipped;
-      el.style.transform=flipped?'rotateY(180deg)':'rotateY(0deg)';
-      toast(flipped?'💰 Moeda — verso':'🪙 Moeda — frente');
-    });
-    // abrir loja ao duplo clique
-    el.addEventListener('dblclick',function(e){
-      e.preventDefault();e.stopPropagation();
-      var loja=prompt('🛒 LOJA RIP COINS\n\nDigite o item para comprar com seus coins:\n1. Tema Premium\n2. Ícone exclusivo\n3. Remover anúncios\n\n(Em breve: integração real com loja)');
-      if(loja)toast('🛒 Compra processada: '+loja+' — (demo)');
-    });
   })();
 
   /* ---------- MODO COMPACTO / SEGUNDO MONITOR ---------- */
