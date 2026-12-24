@@ -531,11 +531,9 @@ h1,h2,h3,.game-choice strong,.stalzone-hero h2,.gta-hero h2{font-family:'Orbitro
 #hackBar{height:100%;width:0;background:linear-gradient(90deg,#00f2ff,#bc13fe);border-radius:4px;box-shadow:0 0 12px #00f2ff;transition:width .3s}
 #hackPct{margin-top:8px;font-size:.75rem;color:#8be0be;letter-spacing:.1em}
 
-/* ---------- CURSOR PERSONALIZADO ---------- */
-body:not(.no-cursor){cursor:none}
-.rip-cursor{position:fixed;pointer-events:none;z-index:9999;width:20px;height:20px;border:2px solid #00f2ff;border-radius:50%;background:rgba(0,242,255,.1);transform:translate(-50%,-50%);transition:width .2s,height .2s,background .2s,border-color .2s;mix-blend-mode:difference}
-.rip-cursor.hover{width:44px;height:44px;background:rgba(0,242,255,.25);border-color:#bc13fe}
-button,a,[role="button"],input,.item,.game-choice,.tab,.sm,.b{g:not(.no-cursor-override),.rip-cursor.hover{width:44px;height:44px;background:rgba(0,242,255,.25);border-color:#bc13fe}}
+/* ---------- CURSOR PERSONALIZADO (neon, sem JavaScript) ---------- */
+html,body{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cpath%20d%3D%27M4%203L4%2025L10%2020L14%2029L19%2027L15%2018L24%2018Z%27%20fill%3D%27%2307131a%27%20stroke%3D%27%2300f2ff%27%20stroke-width%3D%276%27%20stroke-opacity%3D%27.25%27%20stroke-linejoin%3D%27round%27/%3E%3Cpath%20d%3D%27M4%203L4%2025L10%2020L14%2029L19%2027L15%2018L24%2018Z%27%20fill%3D%27%2307131a%27%20stroke%3D%27%2300f2ff%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 4 3,auto}
+button:not(:disabled),a[href],[role="button"],[role="tab"],select,summary,label[for],.item,.game-choice{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cpath%20d%3D%27M4%203L4%2025L10%2020L14%2029L19%2027L15%2018L24%2018Z%27%20fill%3D%27%2300f2ff%27%20stroke%3D%27%23bc13fe%27%20stroke-width%3D%276%27%20stroke-opacity%3D%27.25%27%20stroke-linejoin%3D%27round%27/%3E%3Cpath%20d%3D%27M4%203L4%2025L10%2020L14%2029L19%2027L15%2018L24%2018Z%27%20fill%3D%27%2300f2ff%27%20stroke%3D%27%23bc13fe%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 4 3,pointer!important}
 
 /* ---------- TEMA CLARO/ESCURO VISÍVEL ---------- */
 .theme-toggle{position:fixed;top:12px;right:12px;z-index:100;background:transparent;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer;font-size:.85rem;backdrop-filter:blur(6px)}
@@ -3270,13 +3268,6 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
   function spawn(){
     var game=st.activeGame||'robrun';var cfg=GAME_CFG[game]||GAME_CFG.robrun;
     var x=rand(w),y=rand(h),vx=(rand(1)-.5)*cfg.speed,vy=(rand(1)-.5)*cfg.speed,size=rand(2)+1,life=rand(60)+40;
-    var shape=cfg.shape;
-    particles.push({x:x,y:y,vx:vx,vy:vy,size:size,life:life,maxLife:life,shape:shape,color:cfg.color});
-  }
-  // correção de digitação acima (y.yy -> y) será feita abaixo
-  function spawn(){
-    var game=st.activeGame||'robrun';var cfg=GAME_CFG[game]||GAME_CFG.robrun;
-    var x=rand(w),y=rand(h),vx=(rand(1)-.5)*cfg.speed,vy=(rand(1)-.5)*cfg.speed,size=rand(2)+1,life=rand(60)+40;
     particles.push({x:x,y:y,vx:vx,vy:vy,size:size,life:life,maxLife:life,shape:cfg.shape,color:cfg.color});
   }
   function draw(){
@@ -3342,17 +3333,42 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
   btn.addEventListener('click',function(){applyLang(saved==='pt'?'en':'pt')});
 })();
 
-/* ---------- ÁUDIO AMBIENTE (Web Audio API procedural) + MUTAR ---------- */
+/* ---------- MÚSICA GAMER (chiptune 8-bit original, Web Audio) + MUTAR ---------- */
 (function(){
   var btn=$('btnAudio'),mute=$('btnAudioMute'),vol=$('volMusic');if(!btn)return;
-  var ctx=null,gain=null,osc=null,playing=false,muted=false;
-  function ensure(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination);gain.gain.value=muted?0:(vol?vol.value:0.3)}}
-  function start(){ensure();if(playing)return;osc=ctx.createOscillator();osc.type='sine';osc.frequency.value=110;osc.connect(gain);if(ctx.state==='suspended')ctx.resume();osc.start();playing=true}
-  function stop(){if(osc){try{osc.stop()}catch(e){}}osc=null;playing=false}
-  btn.addEventListener('click',function(){if(playing){stop();btn.setAttribute('aria-pressed','false')}else{start();btn.setAttribute('aria-pressed','true')}});
-  mute.addEventListener('click',function(){muted=!muted;if(gain)gain.gain.value=muted?0:(vol?vol.value:0.3);mute.setAttribute('aria-pressed',muted);mute.textContent=muted?'ÁUDIO LIGADO':'MUTAR';toast(muted?'🔊 Áudio ligado':'🔇 Áudio mutado')});
-  if(vol)vol.addEventListener('input',function(){if(gain&&!muted)gain.gain.value=vol.value});
-  window.addEventListener('click',function(){if(!playing)start()},{once:true});
+  var ctx=null,gain=null,timer=null,muted=false,passo=0,proximo=0;
+  var SEMI=60/128/4; // 128 BPM, em semicolcheias
+  var ACORDES=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]; // Am F C G
+  function freq(m){return 440*Math.pow(2,(m-69)/12)}
+  function nivel(){return muted?0:(vol?+vol.value:0.3)*0.5}
+  function nota(tipo,f,t,dur,v,fim){
+    var o=ctx.createOscillator(),g=ctx.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);
+    if(fim)o.frequency.exponentialRampToValueAtTime(fim,t+dur);
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(gain);o.start(t);o.stop(t+dur);
+  }
+  function tocar(n,t){
+    var ac=ACORDES[Math.floor(n/16)%4],i=n%16;
+    nota('square',freq(ac[[0,1,2,1][i%4]]+(i%8<4?12:24)),t,SEMI*.9,.07); // arpejo
+    if(i%2===0)nota('triangle',freq(ac[0]-(i%4?12:24)),t,SEMI*1.8,.3);    // baixo
+    if(i%4===0)nota('sine',140,t,.12,.5,45);                              // bumbo
+    if(i%4===2)nota('square',7000,t,.025,.03);                            // chimbal
+  }
+  function agendar(){
+    if(proximo<ctx.currentTime)proximo=ctx.currentTime+.05;
+    while(proximo<ctx.currentTime+.2){tocar(passo,proximo);proximo+=SEMI;passo=(passo+1)%64}
+  }
+  function start(){
+    if(timer)return;
+    if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination)}
+    gain.gain.value=nivel();if(ctx.state==='suspended')ctx.resume();
+    passo=0;proximo=0;agendar();timer=setInterval(agendar,50);btn.setAttribute('aria-pressed','true');
+  }
+  function stop(){clearInterval(timer);timer=null;if(gain)gain.gain.value=0;btn.setAttribute('aria-pressed','false')}
+  btn.addEventListener('click',function(){if(timer)stop();else start()});
+  mute.addEventListener('click',function(){muted=!muted;if(gain&&timer)gain.gain.value=nivel();mute.setAttribute('aria-pressed',muted);mute.textContent=muted?'LIGAR SOM':'MUTAR';toast(muted?'🔇 Áudio mutado':'🔊 Áudio ligado')});
+  if(vol)vol.addEventListener('input',function(){if(gain&&timer)gain.gain.value=nivel()});
+  window.addEventListener('click',function(e){if(!e.target.closest('#audioControl'))start()},{once:true});
 })();
 
 /* ---------- MOEDA 3D COM CAFÉ (Three.js) ---------- */
