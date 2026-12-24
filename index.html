@@ -1,5 +1,29 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark"><head><meta charset="utf-8">
+<script>
+/* Proteção de inicialização: roda antes de todo o resto */
+(function(){
+  // Pré-visualizações bloqueiam o armazenamento: usa memória temporária no lugar
+  ['localStorage','sessionStorage'].forEach(function(n){
+    try{window[n].getItem('x')}catch(e){
+      var m={};
+      Object.defineProperty(window,n,{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}}}});
+    }
+  });
+  var erros=[];
+  window.addEventListener('error',function(e){if(e.message)erros.push(e.message+' (linha '+e.lineno+')')});
+  // Se nenhuma tela aparecer, mostra o login ou o motivo, em vez de ficar vazio
+  window.addEventListener('load',function(){setTimeout(function(){
+    var ids=['authGate','gameHub','gameWorkspace'];
+    if(ids.some(function(i){var x=document.getElementById(i);return x&&x.getClientRects().length}))return;
+    var d=document.createElement('div');
+    d.style.cssText='position:fixed;left:16px;right:16px;top:45%;z-index:20000;background:#1a0d12;color:#fff;border:2px solid #ff4d4d;border-radius:12px;padding:16px;font:14px monospace;white-space:pre-wrap';
+    d.textContent='O painel não iniciou. Envie um print desta caixa.\n\n'+(erros.join('\n')||'Nenhum erro capturado.');
+    document.body.appendChild(d);
+  },4000)});
+})();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💸%3C/text%3E%3C/svg%3E">
 <meta name="description" content="RIP Cyber Café: central de jogos com painéis dedicados para ROB RUN e Grand Theft Auto VI.">
@@ -1869,10 +1893,11 @@ function enterVisitor(){
     session={nick:'Visitante',uid:'visitor-'+Date.now(),ts:Date.now(),visitor:true};
     saveSession(session);
     uid=session.uid;st.nick='Visitante';st.activeGame='robrun';myRole='member';
-    gameHubOpen=false;
+    gameHubOpen=true;
     showAuth(false);
     try{showTab(st.tab||'estufa');cfg();render();raidUI();taxUI(false);salaExtra();achUI()}catch(e){console.warn('visitor init',e)}
     updateGameUI();
+    showGameHub();
     toast('✔ Modo visitante ativo — dados salvos apenas neste navegador.');
   });
 }
@@ -2079,6 +2104,7 @@ function initDb(){try{
   }else{
     session=null;uid=null;gameHubOpen=false;
     showAuthUI();
+    showAuth(true);
     roomState='off';
   }
 }catch(e){console.warn(e);roomState='off';try{showAuth(true)}catch(e2){}}}
@@ -3414,10 +3440,47 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
   btn.addEventListener('click',function(){applyLang(saved==='pt'?'en':'pt')});
 })();
 
-/* ---------- ÁUDIO 8-BIT ÚNICO (sem duplicação) ---------- */
+/* ---------- MÚSICA GAMER (chiptune 8-bit original, Web Audio) + MUTAR ---------- */
+(function(){
+  var btn=$('btnAudio'),mute=$('btnAudioMute'),vol=$('volMusic');if(!btn)return;
+  var ctx=null,gain=null,timer=null,muted=false,passo=0,proximo=0;
+  var SEMI=60/128/4; // 128 BPM, em semicolcheias
+  var ACORDES=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]; // Am F C G
+  function freq(m){return 440*Math.pow(2,(m-69)/12)}
+  function nivel(){return muted?0:(vol?+vol.value:0.3)*0.5}
+  function nota(tipo,f,t,dur,v,fim){
+    var o=ctx.createOscillator(),g=ctx.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);
+    if(fim)o.frequency.exponentialRampToValueAtTime(fim,t+dur);
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(gain);o.start(t);o.stop(t+dur);
+  }
+  function tocar(n,t){
+    var ac=ACORDES[Math.floor(n/16)%4],i=n%16;
+    nota('square',freq(ac[[0,1,2,1][i%4]]+(i%8<4?12:24)),t,SEMI*.9,.07); // arpejo
+    if(i%2===0)nota('triangle',freq(ac[0]-(i%4?12:24)),t,SEMI*1.8,.3);    // baixo
+    if(i%4===0)nota('sine',140,t,.12,.5,45);                              // bumbo
+    if(i%4===2)nota('square',7000,t,.025,.03);                            // chimbal
+  }
+  function agendar(){
+    if(proximo<ctx.currentTime)proximo=ctx.currentTime+.05;
+    while(proximo<ctx.currentTime+.2){tocar(passo,proximo);proximo+=SEMI;passo=(passo+1)%64}
+  }
+  function start(){
+    if(timer)return;
+    if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination)}
+    gain.gain.value=nivel();if(ctx.state==='suspended')ctx.resume();
+    passo=0;proximo=0;agendar();timer=setInterval(agendar,50);btn.setAttribute('aria-pressed','true');
+  }
+  function stop(){clearInterval(timer);timer=null;if(gain)gain.gain.value=0;btn.setAttribute('aria-pressed','false')}
+  btn.addEventListener('click',function(){if(timer)stop();else start()});
+  mute.addEventListener('click',function(){muted=!muted;if(gain&&timer)gain.gain.value=nivel();mute.setAttribute('aria-pressed',muted);mute.textContent=muted?'LIGAR SOM':'MUTAR';toast(muted?'🔇 Áudio mutado':'🔊 Áudio ligado')});
+  if(vol)vol.addEventListener('input',function(){if(gain&&timer)gain.gain.value=nivel()});
+  window.addEventListener('click',function(e){if(!e.target.closest('#audioControl'))start()},{once:true});
+})();
+
 
 /* ---------- MOEDA 3D RIP — SUA MOEDA BONITA (Three.js) ---------- */
-(function(){
+document.addEventListener('DOMContentLoaded',function(){
   if(!window.THREE){$('coinDica').textContent='Não foi possível carregar o 3D. Verifique a internet.';return}
   var CIANO='#00f2ff',ROXO='#bc13fe';
   var canvas=$('moedaCanvas');
@@ -3543,7 +3606,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
     {id:'tema_premium',nome:'Tema Neon VIP',desc:'Tema exclusivo verde neon com brilho',preco:50,icone:'💎'},
     {id:'icone_exclusivo',nome:'Ícone de Perfil',desc:'Ícone especial na Sala da Turma',preco:30,icone:'🎭'},
     {id:'sem_anuncios',nome:'Remover Anúncios',desc:'Experiência sem interrupções',preco:100,icone:'🚫'},
-    {id:'moeda_da_sorte',nome:'Moeda da Sorte',desc='+10% de ganho nas colheitas',preco:75,icone:'🍀'},
+    {id:'moeda_da_sorte',nome:'Moeda da Sorte',desc:'+10% de ganho nas colheitas',preco:75,icone:'🍀'},
     {id:'musica_8bit',nome:'Música 8-bit',desc:'Desbloquear faixas chiptune',preco:25,icone:'🎵'},
     {id:'fundo_animado',nome:'Fundo Animado',desc:'Partículas exclusivas do seu jogo',preco:60,icone:'✨'}
   ];
@@ -3580,7 +3643,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
     });
   }
 
-})();
+});
 
 /* ---------- TILT EFETO NOS CARDS ---------- */
 (function(){
@@ -3714,173 +3777,4 @@ document.addEventListener('DOMContentLoaded',function(){
 
 })();
 
-/* ===== RIP SAFE BOOT — inicialização independente (fora do IIFE principal) ===== */
-(function(){
-  'use strict';
-  var $=function(id){return document.getElementById(id)};
-  var toast=function(msg){
-    var t=$('toast');if(!t){var t=document.createElement('div');t.id='toast';t.hidden=true;document.body.appendChild(t);}
-    t.hidden=false;t.textContent=msg;t.className='toast';
-    t.style.position='fixed';t.style.left='50%';t.style.bottom='20px';t.style.transform='translateX(-50%)';
-    t.style.background='#22e07a';t.style.color='#04210f';t.style.fontWeight='700';t.style.borderRadius='12px';
-    t.style.padding='12px 18px';t.style.zIndex='999';t.style.boxShadow='0 6px 30px rgba(0,0,0,.5)';
-    setTimeout(function(){t.hidden=true},1800);
-  };
-
-  /* ---------- PARTÍCULAS VISÍVEIS ---------- */
-  (function(){
-    var canvas=$('particleCanvas');if(!canvas)return;
-    var ctx=canvas.getContext('2d'),w,h,parts=[],running=false;
-    var CFG={robrun:{c:'#00f2ff',n:50,s:.7,sh:'leaf'},gta6:{c:'#ffd166',n:45,s:.9,sh:'square'},stalzone:{c:'#bc13fe',n:55,s:.6,sh:'circle'},admin:{c:'#fff',n:25,s:.5,sh:'dot'}};
-    function resize(){w=canvas.width=window.innerWidth;h=canvas.height=window.innerHeight;}
-    window.addEventListener('resize',resize);resize();
-    function spawn(){
-      var g=((window.st&&st.activeGame)||'robrun');var c=CFG[g]||CFG.robrun;
-      parts.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*c.s,vy:(Math.random()-.5)*c.s,sz:Math.random()*2+1,life:Math.random()*50+30,max:80,sh:c.sh,col:c.c});
-    }
-    for(var i=0;i<CFG.robrun.n;i++)spawn();
-    function draw(){
-      if(!running)return;
-      ctx.clearRect(0,0,w,h);
-      var g=((window.st&&st.activeGame)||'robrun');var c=CFG[g]||CFG.robrun;
-      ctx.fillStyle=c.c;
-      for(var i=parts.length-1;i>=0;i--){
-        var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.life--;
-        if(p.x<0||p.x>w||p.y<0||p.y>h||p.life<=0){parts.splice(i,1);spawn();continue;}
-        var a=p.life/p.max;ctx.globalAlpha=a*.7;ctx.beginPath();
-        if(p.sh==='circle'){ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);ctx.fill()}
-        else if(p.sh==='square'){ctx.fillRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz)}
-        else if(p.sh==='leaf'){ctx.moveTo(p.x,p.y-p.sz);ctx.lineTo(p.x+p.sz/2,p.y+p.sz/2);ctx.lineTo(p.x-p.sz/2,p.y+p.sz/2);ctx.closePath();ctx.fill()}
-        else {ctx.arc(p.x,p.y,p.sz*.5,0,Math.PI*2);ctx.fill()}
-      }
-      if(parts.length<c.n)for(var k=0;k<2;k++)spawn();
-      requestAnimationFrame(draw);
-    }
-    running=true;draw();
-    window.__ripParticlesOn=function(){running=true;draw();}
-    window.__ripParticlesOff=function(){running=false;ctx.clearRect(0,0,w,h);parts=[];}
-  })();
-
-  /* ---------- TEMA CLARO/ESCURO ---------- */
-  (function(){
-    var btn=$('btnTheme');if(!btn)return;
-    var sun=btn.querySelector('.sun'),moon=btn.querySelector('.moon');
-    function apply(theme){
-      document.documentElement.setAttribute('data-theme',theme);
-      localStorage.setItem('rip_theme',theme);
-      if(sun)sun.hidden=theme!=='dark';if(moon)moon.hidden=theme!=='light';
-    }
-    var saved=localStorage.getItem('rip_theme');if(saved)apply(saved);
-    btn.addEventListener('click',function(){
-      var cur=document.documentElement.getAttribute('data-theme');
-      apply(cur==='dark'?'light':'dark');
-      toast(document.documentElement.getAttribute('data-theme')==='dark'?'🌙 Tema escuro':'☀️ Tema claro');
-    });
-  })();
-
-  /* ---------- IDIOMA ---------- */
-  (function(){
-    var btn=$('btnLang');if(!btn)return;
-    function apply(lang){
-      localStorage.setItem('rip_lang',lang);btn.textContent=lang==='pt'?'🌐 PT':'🌐 EN';
-      document.querySelectorAll('[data-pt],[data-en]').forEach(function(el){
-        el.textContent=lang==='pt'?(el.getAttribute('data-pt')||el.textContent):(el.getAttribute('data-en')||el.textContent);
-      });
-    }
-    apply(localStorage.getItem('rip_lang')||'pt');
-    btn.addEventListener('click',function(){apply(localStorage.getItem('rip_lang')==='pt'?'en':'pt');});
-  })();
-
-  /* ---------- ÁUDIO 8-BIT (chiptune, sem ruído) ---------- */
-  (function(){
-    var btn=$('btnAudio'),mute=$('btnAudioMute'),vol=$('volMusic');if(!btn)return;
-    var ctx=null,gain=null,noteTimer=null,muted=false;
-    var SEQ=[523,587,659,698,784,880,988,1047]; // dó ré mi fá sol lá si dó
-    var idx=0;
-    function start(){
-      if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination);}
-      if(ctx.state==='suspended')ctx.resume();
-      gain.gain.value=muted?0:(vol?+vol.value:0.3)*0.4;
-      btn.setAttribute('aria-pressed','true');
-      tocarNota();
-      noteTimer=setInterval(tocarNota,320);
-    }
-    function parar(){
-      clearInterval(noteTimer);noteTimer=null;
-      if(gain)gain.gain.value=0;
-      btn.setAttribute('aria-pressed','false');
-    }
-    function tocarNota(){
-      var f=SEQ[idx++%SEQ.length];
-      var o=ctx.createOscillator(),g=ctx.createGain();
-      o.type='square';o.frequency.setValueAtTime(f,ctx.currentTime);
-      g.gain.setValueAtTime(0.05,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.12);
-      o.connect(g);g.connect(gain);o.start();o.stop(ctx.currentTime+0.12);
-    }
-    btn.addEventListener('click',function(){noteTimer?parar():start();});
-    mute.addEventListener('click',function(){muted=!muted;if(gain&&noteTimer)gain.gain.value=muted?0:(vol?+vol.value:0.3)*0.4;mute.setAttribute('aria-pressed',muted);mute.textContent=muted?'LIGAR SOM':'MUTAR';toast(muted?'🔇 Áudio mutado':'🔊 Áudio 8-bit ligado');});
-    if(vol)vol.addEventListener('input',function(){if(gain&&!muted)gain.gain.value=(vol?+vol.value:0.3)*0.4;});
-    window.addEventListener('click',function(e){if(!e.target.closest('#audioControl')&&!noteTimer)start();},{once:true});
-  })();
-
-  /* ---------- MODO COMPACTO / SEGUNDO MONITOR ---------- */
-  (function(){
-    var btnC=$('btnCompact'),btnW=$('btnWindow'),btnR=$('btnViewReset'),chip=$('viewChip'),body=document.body;
-    if(localStorage.getItem('rip_compact')==='1'){body.classList.add('compact');if(btnC)btnC.setAttribute('aria-pressed','true');if(chip)chip.hidden=false;}
-    if(btnC)btnC.addEventListener('click',function(){
-      var on=!body.classList.toggle('compact');
-      localStorage.setItem('rip_compact',on?'1':'0');if(btnC)btnC.setAttribute('aria-pressed',on?'true':'false');if(chip)chip.hidden=!on;
-      toast(on?'📱 Modo compacto LIGADO':'↩ Visualização normal');
-    });
-    if(btnR)btnR.addEventListener('click',function(){
-      body.classList.remove('compact');localStorage.setItem('rip_compact','0');if(btnC)btnC.setAttribute('aria-pressed','false');if(chip)chip.hidden=true;
-      toast('↩ Visualização normal');
-    });
-    if(btnW)btnW.addEventListener('click',function(){
-      var active=$('gameWorkspace');if(!active||active.hidden){toast('⚠ Abra um painel de jogo primeiro.');return;}
-      var win=window.open('','_blank','width=1000,height=800');
-      if(!win){toast('⚠ Pop-up bloqueado — permita pop-ups.');return;}
-      var css=document.querySelector('style').outerHTML;
-      var head='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RIP · VIEW</title>'+css+'</head><body class="compact"><main style="padding:0">';
-      var foot='</main></body></html>';
-      win.document.open();win.document.write(head+active.innerHTML+foot);win.document.close();
-      toast('🪟 Janela aberta — arraste para o segundo monitor');
-    });
-  })();
-
-  /* ---------- PWA ---------- */
-  (function(){
-    var pr=$('pwaPrompt'),ins=$('btnPwaInstall'),cl=$('btnPwaClose');var def=null;
-    if(!pr)return;
-    window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();def=e;if(localStorage.getItem('rip_pwa_dismissed')!=='1'){pr.classList.add('shown');toast('📱 Instalar RIP como app?');}});
-    if(ins)ins.addEventListener('click',function(){if(def){def.prompt();def=null;pr.classList.remove('shown');toast('✔ Instalação iniciada');}});
-    if(cl)cl.addEventListener('click',function(){pr.classList.remove('shown');localStorage.setItem('rip_pwa_dismissed','1');});
-    if(window.matchMedia('(display-mode: standalone)').matches){pr.hidden=true;}
-  })();
-
-  /* ---------- ATALHOS ---------- */
-  document.addEventListener('keydown',function(e){
-    if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
-    if(e.key==='1'){var b=document.querySelector('[data-select-game="robrun"]');if(b){b.click();toast('⌨ ROB RUN')}}
-    if(e.key==='2'){var b=document.querySelector('[data-select-game="gta6"]');if(b){b.click();toast('⌨ GTA VI')}}
-    if(e.key==='3'){var b=document.querySelector('[data-select-game="stalzone"]');if(b){b.click();toast('⌨ STALZONE')}}
-    if(e.key==='?'){alert('RIP Cyber Café — Atalhos: 1 ROB RUN · 2 GTA VI · 3 STALZONE · ? ajuda')}
-  });
-
-  toast('✔ RIP Cyber Café expandido carregado com sucesso.');
-
-  /* ---------- SAFE BOOT FINAL — garante que a tela de login apareça ---------- */
-  setTimeout(function(){
-    var gate=$('authGate');var hub=$('gameHub');var work=$('gameWorkspace');
-    var gateVis=gate&&!gate.hidden;
-    var hubVis=hub&&!hub.hidden;
-    var workVis=work&&!work.hidden;
-    if(!gateVis&&!hubVis&&!workVis){
-      // nada visível: forçar tela de login
-      if(gate)gate.hidden=false;
-      toast('🔐 Tela de login forçada — entre com seu nick e senha.');
-    }
-  },1500);
-
-})();
 </script></body></html>
