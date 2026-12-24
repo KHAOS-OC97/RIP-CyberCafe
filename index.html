@@ -683,6 +683,14 @@ body.compact main{padding:8px 10px 26px!important}
 *::-webkit-scrollbar-thumb{background:#243040;border-radius:4px}
 *::-webkit-scrollbar-thumb:hover{background:#3d5066}
 </style>
+<style>
+body.leve *,body.leve *::before,body.leve *::after{animation:none!important;transition:none!important;backdrop-filter:none!important}
+body.leve #particleCanvas{display:none!important}
+#hackLoad[hidden]{display:none!important}
+@media(max-width:1350px){#coinWrap{width:84px!important;height:84px!important}#coinCount{left:100px!important;top:28px!important}#coinDica{display:none}.view-toolbar{margin-top:92px!important;flex-wrap:wrap}.right-controls{flex-direction:row!important;top:60px!important}}
+@media(max-width:600px){.right-controls{top:auto!important;bottom:84px}}
+</style>
+<script defer src="loja.js"></script>
 </head><body>
 
 <!-- ===== TELAS / OVERLAYS GLOBAIS ===== -->
@@ -788,8 +796,6 @@ body.compact main{padding:8px 10px 26px!important}
     </div>
     <p class="err" id="authErr"></p>
     <div class="row"><button class="b" type="button" id="authSubmit">Entrar</button></div>
-    <div class="row" style="margin-top:8px;justify-content:center"><button class="b g" type="button" id="authVisit" style="width:100%">➡ Continuar como visitante (sem conta)</button></div>
-    <p class="note" style="margin-top:8px;font-size:.75rem;text-align:center">Modo visitante: tudo funciona localmente no seu navegador. Nada é enviado para a nuvem.</p>
   </div>
 </div>
 <main>
@@ -1887,26 +1893,12 @@ function showAuth(show){
   g.hidden=!show;
   document.body.style.overflow=show?'hidden':'';
 }
-// --- MODO VISITANTE (sem Firebase, funciona offline) ---
-function enterVisitor(){
-  var av=$('authVisit');if(av)av.addEventListener('click',function(){
-    session={nick:'Visitante',uid:'visitor-'+Date.now(),ts:Date.now(),visitor:true};
-    saveSession(session);
-    uid=session.uid;st.nick='Visitante';st.activeGame='robrun';myRole='member';
-    gameHubOpen=true;
-    showAuth(false);
-    try{showTab(st.tab||'estufa');cfg();render();raidUI();taxUI(false);salaExtra();achUI()}catch(e){console.warn('visitor init',e)}
-    updateGameUI();
-    showGameHub();
-    toast('✔ Modo visitante ativo — dados salvos apenas neste navegador.');
-  });
-}
 function sessionOk(s){
   return !!(s&&s.uid&&String(s.nick||'').trim());
 }
 function showAuthUI(){
   // Sessão incompleta (nick vazio / uid ausente) = deslogado — evita tela preta com "Conta: —"
-  if(session&&!sessionOk(session)){
+  if(session&&(session.visitor||!sessionOk(session))){
     try{saveSession(null)}catch(e){}
     session=null;uid=null;gameHubOpen=false;
   }
@@ -2072,7 +2064,7 @@ function initDb(){try{
   }
   session=loadSession();
   // Descarta sessão corrompida / incompleta (causa da tela preta com "Conta: —")
-  if(session&&!sessionOk(session)){
+  if(session&&(session.visitor||!sessionOk(session))){
     try{saveSession(null)}catch(e){}
     session=null;
   }
@@ -3350,8 +3342,7 @@ setInterval(tick,500);
 try{showTab(st.tab||'estufa')}catch(e){}
 try{raidUI()}catch(e){}
 try{initGameUI()}catch(e){console.warn('initGameUI',e)}
-try{initDb()}catch(e){console.warn('initDb',e);try{showAuth(true);enterVisitor()}catch(e2){}}
-try{enterVisitor()}catch(e){console.warn('enterVisitor',e)}
+try{initDb()}catch(e){console.warn('initDb',e);try{showAuth(true)}catch(e2){}}
 try{initExtra()}catch(e){}
 try{initTax()}catch(e){}
 try{initV9()}catch(e){}
@@ -3526,6 +3517,7 @@ document.addEventListener('DOMContentLoaded',function(){
   r.setPixelRatio(Math.min(devicePixelRatio,2));
   var moeda=new THREE.Group();cena.add(moeda);
   var metal=new THREE.MeshStandardMaterial({color:0x9fb8c8,metalness:.75,roughness:.3});
+  window.ripMoeda=metal;try{var us=JSON.parse(localStorage.getItem('rip_loja_usando'))||{};var sk={s_ouro:'#ffc94d',s_rubi:'#ff3b5c',s_fogos:'#ffe9a8'}[us.moeda];if(sk)metal.color.set(sk)}catch(e){}
   var borda=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,.24,96,1,true),metal);borda.rotation.x=Math.PI/2;moeda.add(borda);
   [1,-1].forEach(function(s){
     var t=face(s<0);
@@ -3560,7 +3552,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(clicks===1){
       timerClique=setTimeout(function(){
         clicks=0;
-        toast('🪙 '+coins+' coins');
+        toast('🪙 '+(localStorage.getItem('rip_coins')||0)+' coins');
         try{
           var ac=new(window.AudioContext||window.webkitAudioContext)();
           var o=ac.createOscillator(),g=ac.createGain();
@@ -3587,62 +3579,7 @@ document.addEventListener('DOMContentLoaded',function(){
     r.render(cena,cam);
   })(performance.now());
 
-  // janela da loja
-  var modal=$('shopModal');
-  var grid=$('shopGrid');
-  var btnClose=$('shopClose');
-  var bal=$('shopBalance');
-
-  function openShop(){
-    if(!modal)return;
-    modal.hidden=false;
-    modal.classList.add('shown');
-    renderShop();
-    toast('🛒 Loja RIP Coins aberta');
-  }
-  if(btnClose)btnClose.addEventListener('click',function(){if(modal){modal.hidden=true;modal.classList.remove('shown');}});
-
-  var shopItems=[
-    {id:'tema_premium',nome:'Tema Neon VIP',desc:'Tema exclusivo verde neon com brilho',preco:50,icone:'💎'},
-    {id:'icone_exclusivo',nome:'Ícone de Perfil',desc:'Ícone especial na Sala da Turma',preco:30,icone:'🎭'},
-    {id:'sem_anuncios',nome:'Remover Anúncios',desc:'Experiência sem interrupções',preco:100,icone:'🚫'},
-    {id:'moeda_da_sorte',nome:'Moeda da Sorte',desc:'+10% de ganho nas colheitas',preco:75,icone:'🍀'},
-    {id:'musica_8bit',nome:'Música 8-bit',desc:'Desbloquear faixas chiptune',preco:25,icone:'🎵'},
-    {id:'fundo_animado',nome:'Fundo Animado',desc:'Partículas exclusivas do seu jogo',preco:60,icone:'✨'}
-  ];
-
-  var comprados=JSON.parse(localStorage.getItem('rip_shop_comprados')||'[]');
-
-  function renderShop(){
-    if(!grid)return;
-    grid.innerHTML='';
-    bal.textContent=String(coins);
-    shopItems.forEach(function(item){
-      var ja=comprados.indexOf(item.id)>=0;
-      var pode=coins>=item.preco;
-      var div=document.createElement('div');
-      div.className='shop-item'+(ja?' purchased':(pode?' can-buy':''));
-      div.innerHTML=
-        '<span class="shop-item-icon">'+item.icone+'</span>'+
-        '<h4>'+item.nome+'</h4>'+
-        '<p>'+item.desc+'</p>'+
-        '<span class="shop-item-price">'+item.preco+' coins</span>'+
-        '<button'+(ja?' disabled title="Já comprado"':pode?'':' class="cant-buy" disabled title="Coins insuficientes"')+'>'+(ja?'✅ Comprado':pode?'Comprar':'Sem coins')+'</button>';
-      div.onclick=function(){
-        if(ja)return;
-        if(!pode){toast('💸 Coins insuficientes!');return;}
-        if(confirm('Comprar "'+item.nome+'" por '+item.preco+' coins?')){
-          setCoins(coins-item.preco);
-          comprados.push(item.id);
-          localStorage.setItem('rip_shop_comprados',JSON.stringify(comprados));
-          renderShop();
-          toast('✅ '+item.nome+' comprado!');
-        }
-      };
-      grid.appendChild(div);
-    });
-  }
-
+  function openShop(){window.ripLoja&&window.ripLoja.abrir()}
 });
 
 /* ---------- TILT EFETO NOS CARDS ---------- */
