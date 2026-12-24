@@ -542,8 +542,6 @@ button:not(:disabled),a[href],[role="button"],[role="tab"],select,summary,label[
 .theme-toggle .sun,.theme-toggle .moon{display:none}
 [data-theme="dark"] .theme-toggle .sun{display:inline}
 [data-theme="light"] .theme-toggle .moon{display:inline}
-body.compact .right-controls{top:6px;right:6px;gap:4px}
-body.compact .right-controls button{padding:6px 10px;font-size:.75rem}
 
 /* ---------- GLASSMORPHISM + BORDAS ANIMADAS ---------- */
 .card,.game-panel,.rip-banner,.gta-hero,.stalzone-hero{background:linear-gradient(145deg,rgba(255,255,255,.02),rgba(255,255,255,.01)),var(--card)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -562,12 +560,26 @@ body.compact #particleCanvas{opacity:.2}
 [data-theme-jogo="gta6"] #particleCanvas{opacity:.4}
 [data-theme-jogo="stalzone"] #particleCanvas{opacity:.5}
 
-/* ---------- MOEDA 3D COM CAFÉ (Three.js) ---------- */
-#coin3d{position:fixed;top:12px;left:12px;z-index:100;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#f5e6d3,#6f4e37);border:2px solid #8b5e3c;box-shadow:0 0 20px rgba(111,78,55,.4),inset 0 0 12px rgba(245,230,211,.6);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.4rem;transition:transform .2s}
-#coin3d:hover{transform:scale(1.15);box-shadow:0 0 30px rgba(188,19,254,.6)}
-#coin3d .coin-steam{position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:#e3e3e3;opacity:0;animation:steam 2s ease-in-out infinite}
-@keyframes steam{0%,100%{transform:translateY(0) scale(.8);opacity:0}50%{transform:translateY(-10px) scale(1);opacity:.7}}
-body.compact #coin3d{top:6px;left:6px;width:38px;height:38px;font-size:1.2rem}
+/* ---------- MOEDA REAL (CSS puro, estilo coin dourado) ---------- */
+#coin3d{position:fixed;top:12px;left:12px;z-index:101;width:52px;height:52px;cursor:pointer;transition:transform .2s;filter:drop-shadow(0 4px 12px rgba(0,0,0,.4));}
+#coin3d:hover{transform:scale(1.15) rotate(-5deg);filter:drop-shadow(0 6px 16px rgba(255,215,0,.4))}
+#coin3d:active{transform:scale(.92)}
+.coin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 0.6s;}
+.coin-face{position:absolute;width:100%;height:100%;border-radius:50%;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #b8860b;box-sizing:border-box;}
+.coin-front{background:radial-gradient(circle at 35% 35%,#ffeaa7,#d4a017,#b8860b);box-shadow:inset 0 0 20px rgba(255,255,255,.4),inset 0 0 40px rgba(184,134,11,.3);}
+.coin-back{background:radial-gradient(circle at 65% 65%,#f0e68c,#daa520,#a67c00);transform:rotateY(180deg);box-shadow:inset 0 0 20px rgba(0,0,0,.2);}
+.coin-ring{position:absolute;inset:4px;border-radius:50%;border:2px solid #fff;opacity:.6;}
+.coin-inner{position:relative;text-align:center;font-family:'Orbitron','Rajdhani',sans-serif;color:#2a1a0a;}
+.coin-cafe{font-size:1.6rem;display:block;margin-bottom:2px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));}
+.coin-text{font-size:.62rem;font-weight:900;letter-spacing:.08em;display:block;color:#4a2e0a;}
+.coin-value{font-size:.5rem;font-weight:700;letter-spacing:.1em;display:block;margin-top:1px;opacity:.8;}
+.coin-swirl{font-size:1.4rem;display:block;margin-bottom:4px;opacity:.9;}
+.coin-text2{font-size:.55rem;font-weight:800;letter-spacing:.1em;display:block;color:#4a2e0a;opacity:.85;}
+.coin-shine{position:absolute;top:-30%;left:-30%;width:60%;height:60%;background:linear-gradient(135deg,transparent,rgba(255,255,255,.35),transparent);transform:rotate(45deg);border-radius:50%;pointer-events:none;animation:shine 3s infinite;}
+@keyframes shine{0%{transform:translate(-60%,-60%) rotate(45deg)}100%{transform:translate(60%,60%) rotate(45deg)}}
+.coin-toast{position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);background:#000;border:1px solid #d4a017;color:#ffeaa7;padding:4px 8px;border-radius:8px;font-size:.65rem;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5;}
+#coin3d:hover .coin-toast{opacity:1}
+body.compact #coin3d{top:6px;left:6px;width:44px;height:44px}
 
 /* ---------- TOOLBAR DE EXIBIÇÃO / SEGUNDO MONITOR ---------- */
 .view-toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 14px;padding:0 4px}
@@ -613,7 +625,9 @@ body.compact .audio-control{bottom:8px;right:8px;padding:8px 12px}
 
 /* ---------- AJUSTES COMPACTO ---------- */
 body.compact .view-toolbar{margin-bottom:6px}
-body.compact .audio-control,.body.compact .theme-toggle,.body.compact .lang-switch{padding:7px 10px;font-size:.75rem}
+body.compact .audio-control{padding:7px 10px;font-size:.75rem}
+body.compact .right-controls{top:6px;right:6px;gap:4px}
+body.compact .right-controls button{padding:6px 10px;font-size:.75rem}
 </style>
 </head><body>
 <style>
@@ -622,8 +636,7 @@ body.compact .audio-control,.body.compact .theme-toggle,.body.compact .lang-swit
 #particleCanvas{z-index:1!important;opacity:.45!important}
 #coin3d{z-index:100!important;position:fixed!important}
 .audio-control{z-index:100!important;position:fixed!important}
-.theme-toggle{z-index:100!important;position:fixed!important}
-.lang-switch{z-index:100!important;position:fixed!important}
+.right-controls{z-index:101!important}
 .view-toolbar{z-index:100!important;position:relative!important}
 #pwaPrompt{z-index:100!important}
 #miniOverlay{z-index:200!important}
@@ -662,9 +675,26 @@ body.compact main{padding:8px 10px 26px!important}
 
 <canvas id="particleCanvas"></canvas>
 
-<div id="coin3d" title="RIP Coins — moeda do café">
-  ☕
-  <div class="coin-steam"></div>
+<div id="coin3d" title="RIP Coins — clique para abrir a Loja" class="coin">
+  <div class="coin-face coin-front">
+    <div class="coin-ring"></div>
+    <div class="coin-inner">
+      <div class="coin-cafe">☕</div>
+      <div class="coin-text">RIP</div>
+      <div class="coin-value">COIN</div>
+    </div>
+    <div class="coin-shine"></div>
+  </div>
+  <div class="coin-face coin-back">
+    <div class="coin-ring"></div>
+    <div class="coin-inner">
+      <div class="coin-swirl"></div>
+      <div class="coin-text2">CYBER</div>
+      <div class="coin-text2">CAFÉ</div>
+    </div>
+    <div class="coin-shine"></div>
+  </div>
+  <div class="coin-toast" id="coinToast">🛒 Loja de Coins</div>
 </div>
 
 <div class="audio-control" id="audioControl" aria-label="Controle de áudio">
@@ -3354,43 +3384,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
   btn.addEventListener('click',function(){applyLang(saved==='pt'?'en':'pt')});
 })();
 
-/* ---------- MÚSICA GAMER (chiptune 8-bit original, Web Audio) + MUTAR ---------- */
-(function(){
-  var btn=$('btnAudio'),mute=$('btnAudioMute'),vol=$('volMusic');if(!btn)return;
-  var ctx=null,gain=null,timer=null,muted=false,passo=0,proximo=0;
-  var SEMI=60/128/4; // 128 BPM, em semicolcheias
-  var ACORDES=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]; // Am F C G
-  function freq(m){return 440*Math.pow(2,(m-69)/12)}
-  function nivel(){return muted?0:(vol?+vol.value:0.3)*0.5}
-  function nota(tipo,f,t,dur,v,fim){
-    var o=ctx.createOscillator(),g=ctx.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);
-    if(fim)o.frequency.exponentialRampToValueAtTime(fim,t+dur);
-    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-    o.connect(g);g.connect(gain);o.start(t);o.stop(t+dur);
-  }
-  function tocar(n,t){
-    var ac=ACORDES[Math.floor(n/16)%4],i=n%16;
-    nota('square',freq(ac[[0,1,2,1][i%4]]+(i%8<4?12:24)),t,SEMI*.9,.07); // arpejo
-    if(i%2===0)nota('triangle',freq(ac[0]-(i%4?12:24)),t,SEMI*1.8,.3);    // baixo
-    if(i%4===0)nota('sine',140,t,.12,.5,45);                              // bumbo
-    if(i%4===2)nota('square',7000,t,.025,.03);                            // chimbal
-  }
-  function agendar(){
-    if(proximo<ctx.currentTime)proximo=ctx.currentTime+.05;
-    while(proximo<ctx.currentTime+.2){tocar(passo,proximo);proximo+=SEMI;passo=(passo+1)%64}
-  }
-  function start(){
-    if(timer)return;
-    if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination)}
-    gain.gain.value=nivel();if(ctx.state==='suspended')ctx.resume();
-    passo=0;proximo=0;agendar();timer=setInterval(agendar,50);btn.setAttribute('aria-pressed','true');
-  }
-  function stop(){clearInterval(timer);timer=null;if(gain)gain.gain.value=0;btn.setAttribute('aria-pressed','false')}
-  btn.addEventListener('click',function(){if(timer)stop();else start()});
-  mute.addEventListener('click',function(){muted=!muted;if(gain&&timer)gain.gain.value=nivel();mute.setAttribute('aria-pressed',muted);mute.textContent=muted?'LIGAR SOM':'MUTAR';toast(muted?'🔇 Áudio mutado':'🔊 Áudio ligado')});
-  if(vol)vol.addEventListener('input',function(){if(gain&&timer)gain.gain.value=nivel()});
-  window.addEventListener('click',function(e){if(!e.target.closest('#audioControl'))start()},{once:true});
-})();
+/* ---------- ÁUDIO 8-BIT ÚNICO (sem duplicação) ---------- */
 
 /* ---------- MOEDA 3D COM CAFÉ (Three.js) ---------- */
 (function(){
@@ -3662,26 +3656,24 @@ document.addEventListener('DOMContentLoaded',function(){
     window.addEventListener('click',function(e){if(!e.target.closest('#audioControl')&&!noteTimer)start();},{once:true});
   })();
 
-  /* ---------- COIN 3D (Three.js) ---------- */
+  /* ---------- MOEDA — CLICK ABRE LOJA ---------- */
   (function(){
-    if(!window.THREE)return;
     var el=$('coin3d');if(!el)return;
-    el.style.display='flex';
-    var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,0.1,100);
-    cam.position.z=4;
-    var ren=new THREE.WebGLRenderer({alpha:true,antialias:true});ren.setSize(46,46);ren.setPixelRatio(window.devicePixelRatio||1);el.appendChild(ren.domElement);
-    var geo=new THREE.TorusKnotGeometry(0.85,0.28,60,12);
-    var mat=new THREE.MeshStandardMaterial({color:0x6f4e37,emissive:0x2b180b,metalness:0.4,roughness:0.4});
-    var mesh=new THREE.Mesh(geo,mat);scene.add(mesh);
-    var light=new THREE.PointLight(0xffffff,1,10);light.position.set(2,2,4);scene.add(light);
-    scene.add(new THREE.AmbientLight(0x404040,1));
-    var foam=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.85,0.12,32),new THREE.MeshStandardMaterial({color:0xf5e6d3}));
-    foam.position.y=0.92;scene.add(foam);
-    function render(){mesh.rotation.y+=0.02;mesh.rotation.x+=0.01;foam.rotation.z+=0.006;ren.render(scene,cam);requestAnimationFrame(render);}
-    render();
-    el.addEventListener('mouseenter',function(){el.style.transform='scale(1.3)';el.style.boxShadow='0 0 40px rgba(188,19,254,.8)';});
-    el.addEventListener('mouseleave',function(){el.style.transform='scale(1)';el.style.boxShadow='0 0 20px rgba(111,78,55,.4),inset 0 0 12px rgba(245,230,211,.6)';});
-    el.addEventListener('click',function(){toast('☕ RIP Coin — moeda do café clicada!');});
+    var front=el.querySelector('.coin-front');
+    var back=el.querySelector('.coin-back');
+    var flipped=false;
+    el.addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();
+      flipped=!flipped;
+      el.style.transform=flipped?'rotateY(180deg)':'rotateY(0deg)';
+      toast(flipped?'💰 Moeda — verso':'🪙 Moeda — frente');
+    });
+    // abrir loja ao duplo clique
+    el.addEventListener('dblclick',function(e){
+      e.preventDefault();e.stopPropagation();
+      var loja=prompt('🛒 LOJA RIP COINS\n\nDigite o item para comprar com seus coins:\n1. Tema Premium\n2. Ícone exclusivo\n3. Remover anúncios\n\n(Em breve: integração real com loja)');
+      if(loja)toast('🛒 Compra processada: '+loja+' — (demo)');
+    });
   })();
 
   /* ---------- MODO COMPACTO / SEGUNDO MONITOR ---------- */
