@@ -629,6 +629,19 @@ body.compact .audio-control,.body.compact .theme-toggle,.body.compact .lang-swit
   <div id="hackPct">0%</div>
 </div>
 
+<!-- Barra de boot: script separado, abre o site mesmo se o código principal falhar -->
+<script>
+(function(){
+  var tela=document.getElementById('hackLoad'),barra=document.getElementById('hackBar'),pct=document.getElementById('hackPct');
+  var inicio=Date.now(),duracao=1700;
+  var timer=setInterval(function(){
+    var p=Math.min(100,Math.round((Date.now()-inicio)/duracao*100));
+    barra.style.width=p+'%';pct.textContent=p+'%';
+    if(p===100){clearInterval(timer);setTimeout(function(){tela.hidden=true},250)}
+  },30);
+})();
+</script>
+
 <canvas id="particleCanvas"></canvas>
 
 <div id="coin3d" title="RIP Coins — moeda do café">
@@ -3500,8 +3513,6 @@ document.addEventListener('DOMContentLoaded',function(){
   try{initExpansion()}catch(e){console.warn('initExpansion',e)}
 });
 
-// esconder tela de hacking após boot
-setTimeout(function(){var h=$('hackLoad');if(h)h.hidden=true},1700);
 
 })();
 </script></body></html>
