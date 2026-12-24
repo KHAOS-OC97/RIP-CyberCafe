@@ -643,7 +643,6 @@ body.compact .audio-control{padding:7px 10px;font-size:.75rem}
 body.compact .right-controls{top:6px;right:6px;gap:4px}
 body.compact .right-controls button{padding:6px 10px;font-size:.75rem}
 </style>
-</head><body>
 <style>
 /* ===== VISIBILIDADE FORÇADA DOS ELEMENTOS DE UI ===== */
 #hackLoad{z-index:10000!important}
@@ -660,6 +659,7 @@ body.compact main{padding:8px 10px 26px!important}
 *::-webkit-scrollbar-thumb{background:#243040;border-radius:4px}
 *::-webkit-scrollbar-thumb:hover{background:#3d5066}
 </style>
+</head><body>
 
 <!-- ===== TELAS / OVERLAYS GLOBAIS ===== -->
 <div id="hackLoad">
@@ -764,6 +764,8 @@ body.compact main{padding:8px 10px 26px!important}
     </div>
     <p class="err" id="authErr"></p>
     <div class="row"><button class="b" type="button" id="authSubmit">Entrar</button></div>
+    <div class="row" style="margin-top:8px;justify-content:center"><button class="b g" type="button" id="authVisit" style="width:100%">➡ Continuar como visitante (sem conta)</button></div>
+    <p class="note" style="margin-top:8px;font-size:.75rem;text-align:center">Modo visitante: tudo funciona localmente no seu navegador. Nada é enviado para a nuvem.</p>
   </div>
 </div>
 <main>
@@ -1860,6 +1862,19 @@ function showAuth(show){
   var g=$('authGate');if(!g)return;
   g.hidden=!show;
   document.body.style.overflow=show?'hidden':'';
+}
+// --- MODO VISITANTE (sem Firebase, funciona offline) ---
+function enterVisitor(){
+  var av=$('authVisit');if(av)av.addEventListener('click',function(){
+    session={nick:'Visitante',uid:'visitor-'+Date.now(),ts:Date.now(),visitor:true};
+    saveSession(session);
+    uid=session.uid;st.nick='Visitante';st.activeGame='robrun';myRole='member';
+    gameHubOpen=false;
+    showAuth(false);
+    try{showTab(st.tab||'estufa');cfg();render();raidUI();taxUI(false);salaExtra();achUI()}catch(e){console.warn('visitor init',e)}
+    updateGameUI();
+    toast('✔ Modo visitante ativo — dados salvos apenas neste navegador.');
+  });
 }
 function sessionOk(s){
   return !!(s&&s.uid&&String(s.nick||'').trim());
@@ -3309,7 +3324,8 @@ setInterval(tick,500);
 try{showTab(st.tab||'estufa')}catch(e){}
 try{raidUI()}catch(e){}
 try{initGameUI()}catch(e){console.warn('initGameUI',e)}
-try{initDb()}catch(e){console.warn('initDb',e);try{showAuth(true)}catch(e2){}}
+try{initDb()}catch(e){console.warn('initDb',e);try{showAuth(true);enterVisitor()}catch(e2){}}
+try{enterVisitor()}catch(e){console.warn('enterVisitor',e)}
 try{initExtra()}catch(e){}
 try{initTax()}catch(e){}
 try{initV9()}catch(e){}
@@ -3513,6 +3529,15 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
   var grid=$('shopGrid');
   var btnClose=$('shopClose');
   var bal=$('shopBalance');
+
+  function openShop(){
+    if(!modal)return;
+    modal.hidden=false;
+    modal.classList.add('shown');
+    renderShop();
+    toast('🛒 Loja RIP Coins aberta');
+  }
+  if(btnClose)btnClose.addEventListener('click',function(){if(modal){modal.hidden=true;modal.classList.remove('shown');}});
 
   var shopItems=[
     {id:'tema_premium',nome:'Tema Neon VIP',desc:'Tema exclusivo verde neon com brilho',preco:50,icone:'💎'},
