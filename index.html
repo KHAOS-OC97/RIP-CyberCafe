@@ -3258,7 +3258,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){try
     var game=st.activeGame||'robrun';var cfg=GAME_CFG[game]||GAME_CFG.robrun;
     var x=rand(w),y=rand(h),vx=(rand(1)-.5)*cfg.speed,vy=(rand(1)-.5)*cfg.speed,size=rand(2)+1,life=rand(60)+40;
     var shape=cfg.shape;
-    particles.push({x:x,y.yy:y,vx:vx,vy:vy,size:size,life:life,maxLife:life,shape:shape,color:cfg.color});
+    particles.push({x:x,y:y,vx:vx,vy:vy,size:size,life:life,maxLife:life,shape:shape,color:cfg.color});
   }
   // correção de digitação acima (y.yy -> y) será feita abaixo
   function spawn(){
