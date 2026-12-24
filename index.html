@@ -3843,5 +3843,19 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 
   toast('✔ RIP Cyber Café expandido carregado com sucesso.');
+
+  /* ---------- SAFE BOOT FINAL — garante que a tela de login apareça ---------- */
+  setTimeout(function(){
+    var gate=$('authGate');var hub=$('gameHub');var work=$('gameWorkspace');
+    var gateVis=gate&&!gate.hidden;
+    var hubVis=hub&&!hub.hidden;
+    var workVis=work&&!work.hidden;
+    if(!gateVis&&!hubVis&&!workVis){
+      // nada visível: forçar tela de login
+      if(gate)gate.hidden=false;
+      toast('🔐 Tela de login forçada — entre com seu nick e senha.');
+    }
+  },1500);
+
 })();
 </script></body></html>
