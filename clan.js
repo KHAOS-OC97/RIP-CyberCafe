@@ -1,7 +1,7 @@
 /* RIP Cyber Café: clã, saldo no servidor e backup. Tudo fica em /clube no Firebase */
 (function(){
 'use strict';
-var db,id,dados={},aba='Online',modal,corpo;
+var db,id,ver=null,sala={},dados={},aba='Online',modal,corpo;
 function el(t,txt,pai,cls){var e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(pai)pai.appendChild(e);return e}
 function bt(t,pai,f){var b=el('button',t,pai,'b');b.type='button';b.onclick=f;return b}
 function campo(ph,pai,max){var i=el('input',null,pai);i.placeholder=ph;i.maxLength=max;i.style.cssText='display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:8px';return i}
@@ -24,10 +24,39 @@ function comprar(item){
   return db.ref('clube/wallet/'+id).set(n).catch(function(e){falha();throw e});
 }
 
+function abrirPerfil(u){ver=u;aba='Perfil';db.ref('room/'+u).once('value').then(function(s){sala[u]=s.val()||{};desenhar()},function(){});desenhar()}
+function nome(u,txt,pai){var p=el('p',txt,pai);p.style.cursor='pointer';p.title='Ver perfil';p.onclick=function(){abrirPerfil(u)}}
+function estilo(){
+  var s=el('style',null,document.head);
+  s.textContent='.pf{max-width:340px;margin:10px auto;background:#111218;border-radius:16px;overflow:hidden;text-align:left;color:#eef}.pf-capa{height:90px;background:linear-gradient(120deg,var(--c),#1a0b2e)}.pf-av{position:relative;width:84px;height:84px;margin:-46px 0 0 14px}.pf-av i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--m),transparent,var(--m),transparent,var(--m));animation:pfGira 4s linear infinite}.pf-av span{position:absolute;inset:4px;border-radius:50%;background:#111218;display:grid;place-items:center;font-size:2.5rem}.pf-corpo{padding:8px 14px 14px}.pf h4{margin:4px 0;font-size:1.35rem}.pf-box{background:#1b1d25;border-radius:10px;padding:8px 10px;margin-top:8px}.pf-box p{margin:2px 0}.pf-selos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.pf-selos button{width:44px;height:44px;border-radius:12px;border:1px solid #ffc94d;background:#2a2210;font-size:1.4rem;cursor:pointer}.pf-selos button.off{border-color:#333;background:#14151b;filter:grayscale(1);opacity:.45}@keyframes pfGira{to{transform:rotate(360deg)}}';
+}
+function cartao(u){
+  var w=dados.wallet&&dados.wallet[u]||{},p=dados.perfil&&dados.perfil[u]||{},r=sala[u]||{};
+  var L=window.ripLoja||{itens:[]},meu=u===id,usa=meu&&L.usando?L.usando():p.usa||{};
+  var tem=L.itens.filter(function(i){return (w.it||'').indexOf('|'+i[0]+'|')>=0});
+  function eq(t){return tem.filter(function(i){return i[1]===t&&usa[t]===i[0]})[0]}
+  var titulo=eq('titulo'),mold=eq('moldura'),tema=eq('tema');
+  var c=el('div',null,corpo,'pf');c.style.setProperty('--c',tema?tema[5]:r.pc||'#7a1230');c.style.setProperty('--m',mold?mold[5]:'#3a3d4a');
+  el('div',null,c,'pf-capa');var av=el('div',null,c,'pf-av');el('i',null,av);el('span',r.pa||'☕',av);
+  var b=el('div',null,c,'pf-corpo');el('h4',(r.nick||u)+(titulo?' '+titulo[3]:''),b);
+  el('p',(dados.online&&dados.online[u]?'🟢 No café agora':'⚫ Fora do café')+(titulo?' · '+titulo[5]:''),b);
+  if(r.pf)el('p','“'+r.pf+'”',b);
+  if(p.bio||p.fav){var s=el('div',null,b,'pf-box');if(p.bio)el('p',p.bio,s);if(p.fav)el('p','🎮 '+p.fav,s)}
+  var sel=el('div',null,b,'pf-box');el('p','Selos de título',sel);var g=el('div',null,sel,'pf-selos');
+  L.itens.filter(function(i){return i[1]==='titulo'}).forEach(function(i){
+    var ok=tem.indexOf(i)>=0,fim=i[6]&&new Date(i[6]+'T23:59:59')<Date.now();if(!ok&&fim)return;
+    var txt=i[5]+(ok?' (resgatado)':': '+((dados.precos||{})[i[0]]||i[4])+' coins'+(i[6]?', por tempo limitado':''));
+    var x=bt(i[3],g,function(){aviso(i[3]+' '+txt);if(!ok&&meu){modal.hidden=true;L.abrir()}});x.className=ok?'':'off';x.title=txt;x.setAttribute('aria-label',txt);
+  });
+  var col=el('div',null,b,'pf-box');el('p','Coleção: '+tem.length+' de '+L.itens.length,col);el('p',tem.map(function(i){return i[3]}).join(' ')||'Nada resgatado ainda',col);
+  var inf=el('div',null,b,'pf-box');el('p','🪙 '+(w.c||0)+' · '+(w.n||0)+' dia(s) no café',inf);
+  var q=[[1,'☕ Primeiro café'],[7,'🔥 Cliente fiel'],[30,'👑 Lenda da casa']].filter(function(x){return w.n>=x[0]}).map(function(x){return x[1]});
+  el('p',q.join(' · ')||'Sem conquistas ainda',inf);
+}
 var TELAS={
  Online:function(){
   var on=lista('online');el('p',on.length+' PC(s) ocupado(s)',corpo);
-  on.forEach(function(p){el('p','🖥️ '+p._k+' · '+p.jogo,corpo)});
+  on.forEach(function(p){nome(p._k,'🖥️ '+p._k+' · '+p.jogo,corpo)});
  },
  'Bora jogar':function(){
   var j=campo('Jogo',corpo,40),q=campo('Quando (ex.: sábado 21h)',corpo,40),v=campo('Vagas',corpo,2);
@@ -46,19 +75,18 @@ var TELAS={
   lista('mural').filter(function(x){return x.url}).sort(function(a,b){return Object.keys(b.votos||{}).length-Object.keys(a.votos||{}).length}).forEach(function(x){
     var d=el('div',null,corpo,'shop-item'),a=el('a',x.txt,d);
     if(/^https:\/\//.test(x.url)){a.href=x.url;a.target='_blank';a.rel='noopener noreferrer'}
-    el('p','por '+x.por,d);
+    nome(x.por,'por '+x.por,d);
     var eu=x.votos&&x.votos[id];
     bt('🔥 '+Object.keys(x.votos||{}).length,d,function(){db.ref('clube/mural/'+x._k+'/votos/'+id).set(eu?null:true).catch(falha)});
     if(x.por===id||id==='khaos')bt('Apagar',d,function(){db.ref('clube/mural/'+x._k).remove().catch(falha)});
   });
  },
  Perfil:function(){
-  var w=dados.wallet&&dados.wallet[id]||{},p=dados.perfil&&dados.perfil[id]||{};
-  el('h4',id,corpo);el('p','🪙 '+(w.c||0)+' · '+(w.n||0)+' dia(s) no café',corpo);
-  var c=[[1,'☕ Primeiro café'],[7,'🔥 Cliente fiel (7 dias)'],[30,'👑 Lenda da casa (30 dias)']].filter(function(x){return w.n>=x[0]}).map(function(x){return x[1]});
-  el('p',c.join(' · ')||'Sem conquistas ainda',corpo);
+  var u=ver||id,p=dados.perfil&&dados.perfil[id]||{};
+  cartao(u);
+  if(u!==id)return bt('Voltar ao meu perfil',corpo,function(){abrirPerfil(id)});
   var b=campo('Sua bio',corpo,140),f=campo('Jogo favorito',corpo,40);b.value=p.bio||'';f.value=p.fav||'';
-  bt('Salvar perfil',corpo,function(){db.ref('clube/perfil/'+id).set({bio:b.value,fav:f.value}).then(function(){aviso('Perfil salvo')},falha)});
+  bt('Salvar perfil',corpo,function(){db.ref('clube/perfil/'+id).update({bio:b.value,fav:f.value}).then(function(){aviso('Perfil salvo')},falha)});
   el('h4','Backup do seu progresso',corpo);
   bt('Baixar backup',corpo,function(){db.ref('saves/'+id).once('value').then(function(s){var a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({id:id,save:s.val()})],{type:'application/json'}));a.download='rip-backup-'+id+'.json';a.click()},falha)});
   var arq=el('input',null,corpo);arq.type='file';arq.accept='.json';
@@ -72,7 +100,7 @@ var TELAS={
   el('p',tot+'/'+meta+(tot>=meta?' · Missão cumprida! 🏆':''),corpo);
   bt('☕ Marcar presença (+50)',corpo,checkin).disabled=(dados.wallet&&dados.wallet[id]||{}).dia===d;
   el('h4','Ranking da temporada (termina em '+((s+1)*30-d)+' dias)',corpo);
-  todos.filter(function(x){return x.s===s}).sort(function(a,b){return b.sn-a.sn}).forEach(function(x,i){el('p',(['🥇','🥈','🥉'][i]||(i+1)+'º')+' '+x._k+' · '+x.sn+' presença(s)',corpo)});
+  todos.filter(function(x){return x.s===s}).sort(function(a,b){return b.sn-a.sn}).forEach(function(x,i){nome(x._k,(['🥇','🥈','🥉'][i]||(i+1)+'º')+' '+x._k+' · '+x.sn+' presença(s)',corpo)});
  }
 };
 function desenhar(){
@@ -89,10 +117,11 @@ function montar(){
   modal.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(3,5,10,.85);overflow:auto;padding:24px';
   var caixa=el('div',null,modal,'shop-card');caixa.style.cssText='margin:auto;padding:16px';
   bt('✕ Fechar',caixa,function(){modal.hidden=true});
-  var abas=el('div',null,caixa);Object.keys(TELAS).forEach(function(n){bt(n,abas,function(){aba=n;document.activeElement.blur();desenhar()})});
+  var abas=el('div',null,caixa);Object.keys(TELAS).forEach(function(n){bt(n,abas,function(){aba=n;document.activeElement.blur();if(n==='Perfil')abrirPerfil(id);else desenhar()})});
   corpo=el('div',null,caixa);
   bt('👥 Clã',barra,function(){modal.hidden=false;desenhar()}).className='';
 }
+function publicarUso(){if(db&&id&&window.ripLoja)db.ref('clube/perfil/'+id+'/usa').set(window.ripLoja.usando()).catch(function(){})}
 function ligar(u){
   if(db)['online','lfg','mural','perfil','wallet','precos'].forEach(function(n){db.ref('clube/'+n).off()});
   id=u&&u.email?u.email.replace('@rip.clan',''):null;dados={};window.ripCarteira=null;
@@ -101,7 +130,7 @@ function ligar(u){
   var eu=db.ref('clube/online/'+id);
   eu.onDisconnect().remove();
   function presente(){eu.set({jogo:jogo().slice(0,40),ts:Date.now()}).catch(function(){})}
-  presente();clearInterval(ligar.t);ligar.t=setInterval(presente,60000);
+  publicarUso();abrirPerfil(id);aba='Online';presente();clearInterval(ligar.t);ligar.t=setInterval(presente,60000);
   ['online','lfg','mural','perfil','wallet','precos'].forEach(function(n){
     var ref=db.ref('clube/'+n);if(n==='lfg'||n==='mural')ref=ref.limitToLast(30);
     ref.on('value',function(s){
@@ -116,7 +145,8 @@ function ligar(u){
   });
 }
 window.addEventListener('load',function(){
-  montar();
+  montar();estilo();
+  window.addEventListener('ripusando',function(){publicarUso();desenhar()});
   var t=setInterval(function(){if(window.firebase&&firebase.apps.length){clearInterval(t);firebase.auth().onAuthStateChanged(ligar)}},500);
 });
 })();
