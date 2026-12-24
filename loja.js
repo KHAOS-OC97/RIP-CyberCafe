@@ -167,7 +167,12 @@ function cssTema(id){
   +'h1,h2,h3{color:'+a+'!important;text-shadow:0 0 14px '+a+'99}h4{color:'+b+'!important}'
   +'button.b,.right-controls button{background:linear-gradient(90deg,'+a+','+b+','+a+')!important;background-size:200% 100%!important;color:#04030a!important;border-color:transparent!important;animation:ripCorre 3s linear infinite}'
   +'.rip-banner{border-color:'+a+'!important;box-shadow:0 0 34px '+a+'88!important;animation:ripAura 3s ease-in-out infinite}'
-  +'*{scrollbar-color:'+a+' #05030a}';
+  +'*{scrollbar-color:'+a+' #05030a}'
+  +':root{--tx:#fff!important}'
+  +'h1,p.sub,.vrow,.auth-bar{background:rgba(6,3,14,.84)!important;border:1px solid '+b+'66;border-radius:12px;box-sizing:border-box;color:#fff!important;opacity:1!important;backdrop-filter:blur(8px)}'
+  +'h1,p.sub,.vrow{width:fit-content;max-width:100%;padding:6px 14px!important}.auth-bar{padding:8px 14px!important}'
+  +'h1{-webkit-text-fill-color:#fff;text-shadow:0 2px 6px #000!important}h1 span{background:none!important;color:'+b+'!important;-webkit-text-fill-color:'+b+'!important}'
+  +'p.sub,.auth-bar .who,.auth-bar .who b,.verchip{color:#fff!important;-webkit-text-fill-color:#fff;opacity:1!important}.verchip{border-color:'+b+'!important}';
 }
 var fundo,temaAtivo=null,previas=[],laco=false,antes=0;
 function parado(){return calmo||document.body.classList.contains('leve')}
@@ -249,7 +254,27 @@ function fechar(){if(pagina&&!pagina.hidden){pagina.hidden=true;fx=FX[usando.cur
 function avisar(){window.dispatchEvent(new Event('ripusando'))}
 window.ripLoja={abrir:abrir,itens:ITENS,usando:function(){return usando}};
 
+// volume redesenhado e um só botão de idioma (o do canto superior)
+function arrumarTela(){
+  var st=document.createElement('style');
+  st.textContent='#langBtn{display:none!important}'
+  +'#audioControl{gap:12px;padding:8px 10px!important;border-radius:999px!important;background:rgba(12,8,22,.92)!important;border:1px solid transparent!important;border-color:var(--line)!important;box-shadow:0 10px 30px #000a,0 0 18px var(--line);backdrop-filter:blur(10px)}'
+  +'#audioControl #btnAudio{width:40px;height:40px;flex:none;border-radius:50%!important;background:var(--ac)!important;display:grid;place-items:center;font-size:1.15rem;padding:0;animation:none!important}'
+  +'#audioControl input{-webkit-appearance:none;appearance:none;width:120px;height:6px;border-radius:9px;background:linear-gradient(90deg,var(--ac) var(--vol,30%),#ffffff26 var(--vol,30%));cursor:pointer;margin:0;padding:0;border:0}'
+  +'#audioControl input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff30}'
+  +'#audioControl input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}'
+  +'#audioControl #btnAudioMute{font-size:.75rem!important;font-weight:700;color:#fff!important;background:#ffffff14!important;border:1px solid #ffffff26!important;border-radius:999px!important;padding:9px 14px!important;animation:none!important}'
+  +'#audioControl #btnAudioMute[aria-pressed=true]{background:#e5384f!important}';
+  document.head.appendChild(st);
+  var v=$('volMusic');if(v){var pintarVol=function(){v.style.setProperty('--vol',v.value*100+'%')};v.addEventListener('input',pintarVol);pintarVol()}
+  var topo=$('btnLang'),site=$('langBtn');if(!topo||!site)return;
+  function rotulo(){var t=site.textContent,l=t.indexOf('EN')>=0?'en':'pt';topo.textContent=t;try{localStorage.setItem('rip_lang',l)}catch(e){}
+    document.querySelectorAll('[data-pt][data-en]').forEach(function(x){x.textContent=x.getAttribute('data-'+l)})}
+  window.addEventListener('click',function(e){if(!topo.contains(e.target))return;e.stopPropagation();site.click();rotulo()},true);
+  setTimeout(rotulo,600);
+}
 function iniciar(){
+  arrumarTela();
   var n=$('coinCountNum');if(n){var s=document.createElement('span');s.id='lojaTitulo';n.parentNode.appendChild(s)}
   var barra=document.querySelector('.right-controls');
   function botao(t,f){var b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;if(barra)barra.appendChild(b);return b}
