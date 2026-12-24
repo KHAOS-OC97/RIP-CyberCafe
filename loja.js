@@ -4,7 +4,9 @@
 var $=function(i){return document.getElementById(i)};
 function ler(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v===null?d:v}catch(e){return d}}
 function gravar(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function saldo(){return +ler('rip_coins',0)||0}
+function saldo(){var w=window.ripCarteira;return w?w.saldo:+ler('rip_coins',0)||0}
+function possui(i){var w=window.ripCarteira;return w?w.tem(i):meus.indexOf(i)>=0}
+window.addEventListener('ripcarteira',function(){atualizar();var m=document.getElementById('shopModal');if(m&&!m.hidden)desenhar()});
 function aviso(t){var e=$('toast');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(function(){e.hidden=true},2500)}
 
 // id, tipo, nome, ícone, preço, valor, último dia de venda (só nos limitados)
@@ -45,7 +47,7 @@ function atualizar(){['coinCountNum','shopBalance'].forEach(function(i){if($(i))
 function desenhar(){
   var g=$('shopGrid');if(!g)return;g.textContent='';atualizar();
   ITENS.forEach(function(i){
-    var tem=meus.indexOf(i[0])>=0,d=dias(i);
+    var tem=possui(i[0]),d=dias(i);
     if(d!==null&&d<=0&&!tem)return; // limitado encerrado
     var on=usando[i[1]]===i[0],c=document.createElement('div');c.className='shop-item';
     if(d!==null)c.style.borderColor='#ffd166';
@@ -55,6 +57,7 @@ function desenhar(){
       if(a==='provar'){var p={};for(var k in usando)p[k]=usando[k];p[i[1]]=i[0];aplicar(p);fechar();aviso('👀 Provando '+i[2]);setTimeout(function(){aplicar(usando)},8000);return}
       if(!tem){
         if(saldo()<i[4])return aviso('Faltam '+(i[4]-saldo())+' coins');
+        if(window.ripCarteira){window.ripCarteira.comprar(i[0]).then(function(){usando[i[1]]=i[0];gravar('rip_loja_usando',usando);aplicar(usando);desenhar()},function(){});return}
         gravar('rip_coins',saldo()-i[4]);meus.push(i[0]);gravar('rip_loja_meus',meus);
       }
       if(on)delete usando[i[1]];else usando[i[1]]=i[0];
@@ -78,7 +81,7 @@ function iniciar(){
   modo();
   // bônus diário: 50 + 10 por dia seguido (máximo 110)
   var hoje=new Date().toDateString(),ontem=new Date(Date.now()-864e5).toDateString(),r=ler('rip_diario',{});
-  if(r.dia!==hoje){
+  if(r.dia!==hoje&&!ler('rip_session',null)){
     var seq=r.dia===ontem?r.seq+1:1,ganho=50+10*Math.min(seq-1,6);
     gravar('rip_diario',{dia:hoje,seq:seq});gravar('rip_coins',saldo()+ganho);
     setTimeout(function(){aviso('🎁 +'+ganho+' RIP Coins · '+seq+' dia(s) seguido(s)')},3000);

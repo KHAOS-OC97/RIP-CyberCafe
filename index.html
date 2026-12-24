@@ -690,6 +690,7 @@ body.leve #particleCanvas{display:none!important}
 @media(max-width:1350px){#coinWrap{width:84px!important;height:84px!important}#coinCount{left:100px!important;top:28px!important}#coinDica{display:none}.view-toolbar{margin-top:92px!important;flex-wrap:wrap}.right-controls{flex-direction:row!important;top:60px!important}}
 @media(max-width:600px){.right-controls{top:auto!important;bottom:84px}}
 </style>
+<script defer src="clan.js"></script>
 <script defer src="loja.js"></script>
 </head><body>
 
@@ -3552,7 +3553,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(clicks===1){
       timerClique=setTimeout(function(){
         clicks=0;
-        toast('🪙 '+(localStorage.getItem('rip_coins')||0)+' coins');
+        toast('🪙 '+(window.ripCarteira?window.ripCarteira.saldo:localStorage.getItem('rip_coins')||0)+' coins');
         try{
           var ac=new(window.AudioContext||window.webkitAudioContext)();
           var o=ac.createOscillator(),g=ac.createGain();
