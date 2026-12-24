@@ -27,18 +27,45 @@ function comprar(item){
 var cargos={},lat,GRUPOS=[['owner','👑 Dono','#ffc94d'],['admin','🛡️ Admin','#ff4d6d'],['moderator','🔧 Moderador','#38d6ff'],['member','🎮 Membros','#b9a7c9']];
 function cargo(u){return u==='khaos'?'owner':cargos[u]==='admin'||cargos[u]==='owner'?'admin':cargos[u]==='moderator'?'moderator':'member'}
 function buscarCargo(u){if(u in cargos)return;cargos[u]='';db.ref('accounts/'+u+'/role').once('value').then(function(s){cargos[u]=s.val()||'member';lateral();desenhar()},function(){})}
+var contas={},aberto=window.innerWidth>=1300,botao,adm;
+function todos(){var m={khaos:1};[dados.wallet,dados.perfil,sala,contas,dados.online].forEach(function(o){Object.keys(o||{}).forEach(function(k){m[k]=1})});return Object.keys(m).sort()}
+function linha(u,on){
+  var r=sala[u]||{},p=dados.perfil&&dados.perfil[u]||{},w=dados.wallet&&dados.wallet[u]||{},L=window.ripLoja||{itens:[]};
+  var usa=u===id&&L.usando?L.usando():p.usa||{};
+  function eq(t){return L.itens.filter(function(i){return i[1]===t&&usa[t]===i[0]&&(w.it||'').indexOf('|'+i[0]+'|')>=0})[0]}
+  var tit=eq('titulo'),mol=eq('moldura'),tema=eq('tema'),g=GRUPOS.filter(function(x){return x[0]===cargo(u)})[0];
+  var x=bt('',lat,function(){abrirPerfil(u)});x.className='pf-gente'+(on?'':' off');
+  if(tema)x.style.background='linear-gradient(90deg,transparent 25%,'+tema[5]+'55)';
+  var av=el('span',r.pa||'☕',x,'pf-mini'+(mol?' aura':''));av.style.background=r.pc||'#2b2d36';if(mol)av.style.setProperty('--m',mol[5]);
+  if(on)el('i',null,av).style.background=r.stat==='away'||r.stat==='busy'?'#f0b232':'#23a55a';
+  var t=el('span',null,x,'pf-txt'),n=el('span',null,t);
+  el('b',r.nick||u,n).style.color=g[2];
+  if(tit)el('em',tit[3]+' '+tit[5],n);
+  if(u==='khaos')el('span',' 👑',n);
+  var sub=on?(dados.online[u].jogo||'no salão'):r.pf;if(sub)el('small',sub,t);
+}
 function lateral(){
-  if(!lat)return;lat.textContent='';
-  if(!id)return el('p','Entre na conta para ver quem está online.',lat);
-  var on=lista('online');el('p','Online: '+on.length,lat);
-  on.forEach(function(p){buscarCargo(p._k)});
-  GRUPOS.forEach(function(g){
-    var gente=on.filter(function(p){return cargo(p._k)===g[0]});if(!gente.length)return;
-    el('h5',g[1]+' ('+gente.length+')',lat).style.cssText='margin:10px 0 4px;color:'+g[2];
-    gente.forEach(function(p){
-      var x=bt('',lat,function(){abrirPerfil(p._k)});x.className='pf-gente';
-      el('b','🟢 '+p._k+(p._k===id?' (você)':''),x).style.color=g[2];el('small',p.jogo,x);
-    });
+  if(!lat)return;
+  var painel=lat.parentNode;botao.hidden=!id;painel.hidden=!id||!aberto;
+  document.body.classList.toggle('pfl',!painel.hidden);
+  lat.textContent='';if(!id)return;
+  var on=dados.online||{},gente=todos();gente.forEach(buscarCargo);
+  botao.textContent='👥 '+Object.keys(on).length;
+  function grupo(nome,l,ligado){if(!l.length)return;el('h5',nome+' — '+l.length,lat);l.forEach(function(u){linha(u,ligado)})}
+  GRUPOS.forEach(function(g){grupo(g[1],gente.filter(function(u){return on[u]&&cargo(u)===g[0]}),true)});
+  grupo('Offline',gente.filter(function(u){return !on[u]}),false);
+}
+function moedasAdmin(){
+  var pane=document.getElementById('admin-pane-members');if(!pane)return;
+  if(!adm){adm=el('section',null,null,'card');pane.insertBefore(adm,pane.children[1]||null)}
+  adm.hidden=id!=='khaos';
+  if(adm.hidden||adm.contains(document.activeElement))return;
+  adm.textContent='';el('h3','🪙 Moedas dos membros',adm);
+  el('p','Digite a quantidade e envie. Número negativo retira.',adm,'note');
+  todos().forEach(function(u){
+    var d=el('div',null,adm,'pf-linha');el('b',u,d);el('span','🪙 '+((dados.wallet&&dados.wallet[u]||{}).c||0),d);
+    var q=el('input',null,d);q.type='number';q.placeholder='Qtd.';q.setAttribute('aria-label','Quantidade para '+u);
+    bt('Enviar',d,function(){darMoedas(u,q.value);q.value='';document.activeElement.blur()});
   });
 }
 function darMoedas(u,qtd){
@@ -62,7 +89,7 @@ function abrirPerfil(u){ver=u;aba='Perfil';modal.hidden=false;document.activeEle
 function nome(u,txt,pai){var p=el('p',txt,pai);p.style.cursor='pointer';p.title='Ver perfil';p.onclick=function(){abrirPerfil(u)}}
 function estilo(){
   var s=el('style',null,document.head);
-  s.textContent='.pf-gente{display:block;width:100%;text-align:left;background:rgba(255,255,255,.04);border:0;border-radius:9px;padding:6px 8px;margin:3px 0;color:#eef;cursor:pointer;font:inherit}.pf-gente:hover,.pf-gente:focus-visible{background:rgba(188,19,254,.22)}.pf-gente small{display:block;opacity:.65;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pf-lista{max-height:45vh;overflow-y:auto;margin-top:12px}.pf-moedas{margin-top:10px;padding:10px;border:1px solid #ffc94d66;border-radius:10px}.pf-abas{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.pf{max-width:340px;margin:10px auto;background:#111218;border-radius:16px;overflow:hidden;text-align:left;color:#eef}.pf-capa{height:90px;background:linear-gradient(120deg,var(--c),#1a0b2e)}.pf-av{position:relative;width:84px;height:84px;margin:-46px 0 0 14px}.pf-av i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--m),transparent,var(--m),transparent,var(--m));animation:pfGira 4s linear infinite}.pf-av span{position:absolute;inset:4px;border-radius:50%;background:#111218;display:grid;place-items:center;font-size:2.5rem}.pf-corpo{padding:8px 14px 14px}.pf h4{margin:4px 0;font-size:1.35rem}.pf-box{background:#1b1d25;border-radius:10px;padding:8px 10px;margin-top:8px}.pf-box p{margin:2px 0}.pf-selos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.pf-selos button{width:44px;height:44px;border-radius:12px;border:1px solid #ffc94d;background:#2a2210;font-size:1.4rem;cursor:pointer}.pf-selos button.off{border-color:#333;background:#14151b;filter:grayscale(1);opacity:.45}@keyframes pfGira{to{transform:rotate(360deg)}}';
+  s.textContent='#pfPainel{position:fixed;left:0;top:0;bottom:0;width:250px;box-sizing:border-box;z-index:103;overflow-y:auto;background:#121218;border-right:1px solid #2a2b35;padding:10px 8px 70px;color:#dbdee1}#pfPainel[hidden]{display:none}#pfPainel h5{margin:16px 8px 4px;font-size:.78rem;font-weight:600;color:#949ba4}#pfBotao{position:fixed;left:10px;bottom:10px;z-index:104;background:#1b1d25;color:#fff;border:1px solid #444;border-radius:20px;padding:8px 14px;cursor:pointer}@media(min-width:1300px){body.pfl{padding-left:250px!important}body.pfl #coinWrap{left:260px!important}body.pfl #coinCount{left:500px!important}}@media(min-width:1300px) and (max-width:1350px){body.pfl #coinCount{left:350px!important}}.pf-gente.off{opacity:.42}.pf-gente.off:hover{opacity:1}.pf-mini{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:1.15rem}.pf-mini.aura{box-shadow:0 0 0 2px var(--m),0 0 10px var(--m);animation:pfPulsa 2s ease-in-out infinite}.pf-mini i{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:3px solid #121218}.pf-txt{min-width:0;flex:1;display:block}.pf-txt>span{display:flex;align-items:center;gap:5px;white-space:nowrap}.pf-txt b{overflow:hidden;text-overflow:ellipsis}.pf-txt em{font-style:normal;font-size:.65rem;background:#2b2d36;border-radius:5px;padding:1px 5px}.pf-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff18}.pf-linha b{flex:1;min-width:90px}.pf-linha input{width:90px;padding:6px}@keyframes pfPulsa{50%{box-shadow:0 0 0 2px var(--m),0 0 18px var(--m)}}.pf-gente{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:5px 8px;margin:2px 0;color:#eef;cursor:pointer;font:inherit}.pf-gente:hover,.pf-gente:focus-visible{background:rgba(188,19,254,.22)}.pf-gente small{display:block;opacity:.65;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pf-lista{max-height:45vh;overflow-y:auto;margin-top:12px}.pf-moedas{margin-top:10px;padding:10px;border:1px solid #ffc94d66;border-radius:10px}.pf-abas{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.pf{max-width:340px;margin:10px auto;background:#111218;border-radius:16px;overflow:hidden;text-align:left;color:#eef}.pf-capa{height:90px;background:linear-gradient(120deg,var(--c),#1a0b2e)}.pf-av{position:relative;width:84px;height:84px;margin:-46px 0 0 14px}.pf-av i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--m),transparent,var(--m),transparent,var(--m));animation:pfGira 4s linear infinite}.pf-av span{position:absolute;inset:4px;border-radius:50%;background:#111218;display:grid;place-items:center;font-size:2.5rem}.pf-corpo{padding:8px 14px 14px}.pf h4{margin:4px 0;font-size:1.35rem}.pf-box{background:#1b1d25;border-radius:10px;padding:8px 10px;margin-top:8px}.pf-box p{margin:2px 0}.pf-selos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.pf-selos button{width:44px;height:44px;border-radius:12px;border:1px solid #ffc94d;background:#2a2210;font-size:1.4rem;cursor:pointer}.pf-selos button.off{border-color:#333;background:#14151b;filter:grayscale(1);opacity:.45}@keyframes pfGira{to{transform:rotate(360deg)}}';
 }
 function cartao(u){
   var w=dados.wallet&&dados.wallet[u]||{},p=dados.perfil&&dados.perfil[u]||{},r=sala[u]||{};
@@ -157,19 +184,22 @@ function publicarUso(){if(db&&id&&window.ripLoja)db.ref('clube/perfil/'+id+'/usa
 function ligar(u){
   if(db)['online','lfg','mural','perfil','wallet','precos'].forEach(function(n){db.ref('clube/'+n).off()});
   id=u&&u.email?u.email.replace('@rip.clan',''):null;dados={};cargos={};window.ripCarteira=null;
-  if(ligar.form)ligar.form.hidden=id!=='khaos';
-  lateral();
+  contas={};sala={};if(db&&ligar.sala)db.ref('room').off('value',ligar.sala);
+  lateral();moedasAdmin();
   if(!id)return desenhar();
   db=firebase.database();
   var eu=db.ref('clube/online/'+id);
   eu.onDisconnect().remove();
   function presente(){eu.set({jogo:jogo().slice(0,40),ts:Date.now()}).catch(function(){})}
-  publicarUso();ver=id;db.ref('room/'+id).once('value').then(function(s){sala[id]=s.val()||{}},function(){});presente();clearInterval(ligar.t);ligar.t=setInterval(presente,60000);
+  publicarUso();db.ref('clube/perfil/'+id+'/visto').set(Date.now()).catch(function(){});
+  ligar.sala=db.ref('room').on('value',function(s){sala=s.val()||{};lateral();desenhar();moedasAdmin()},function(){});
+  db.ref('accounts').once('value').then(function(s){contas=s.val()||{};lateral();moedasAdmin()},function(){});
+ver=id;db.ref('room/'+id).once('value').then(function(s){sala[id]=s.val()||{}},function(){});presente();clearInterval(ligar.t);ligar.t=setInterval(presente,60000);
   ['online','lfg','mural','perfil','wallet','precos'].forEach(function(n){
     var ref=db.ref('clube/'+n);if(n==='lfg'||n==='mural')ref=ref.limitToLast(30);
     ref.on('value',function(s){
       dados[n]=s.val()||{};
-      if(n==='online')lateral();
+      lateral();moedasAdmin();
       var w=dados.wallet&&dados.wallet[id];
       if(dados.wallet&&dados.precos&&Object.keys(dados.precos).length){
         window.ripCarteira={saldo:w?w.c:0,tem:function(i){return !!w&&w.it.indexOf('|'+i+'|')>=0},comprar:comprar};
@@ -181,12 +211,10 @@ function ligar(u){
 }
 window.addEventListener('load',function(){
   montar();estilo();
-  var menu=document.querySelector('aside.sidebar');
-  if(menu){
-    var bloco=el('div');menu.insertBefore(bloco,menu.querySelector('.sidebar-footer'));
-    lat=el('div',null,bloco,'pf-lista');
-    ligar.form=formMoedas(null,bloco);ligar.form.hidden=true;
-  }
+  var painel=el('aside',null,document.body);painel.id='pfPainel';painel.hidden=true;painel.setAttribute('aria-label','Membros');
+  lat=el('div',null,painel);
+  botao=el('button','👥',document.body);botao.id='pfBotao';botao.type='button';botao.hidden=true;botao.setAttribute('aria-label','Mostrar ou esconder membros');
+  botao.onclick=function(){aberto=!aberto;lateral()};
   window.addEventListener('ripusando',function(){publicarUso();desenhar()});
   var t=setInterval(function(){if(window.firebase&&firebase.apps.length){clearInterval(t);firebase.auth().onAuthStateChanged(ligar)}},500);
 });
